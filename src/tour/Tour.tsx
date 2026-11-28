@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Compass, Maximize2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Compass, DoorOpen, Maximize2, X } from "lucide-react";
 import { HUB_FOCUS, clientsOf, districtMembers, focusOf } from "@/grid/plaza";
 import type { Building, World } from "@/store/types";
 import { useWorldStore } from "@/store/world";
 import { useFx } from "@/world/fx";
 import { Reel, Scrapbook, Studio } from "@/showcase/ShowcaseOverlay";
 import { videoOf } from "@/showcase/media";
+import { MUSEUM_MODE } from "@/museum/flag";
+import { useMuseum } from "@/museum/state";
 import styles from "./tour.module.css";
 
 type StopKey = keyof typeof HUB_FOCUS;
@@ -13,6 +15,10 @@ type Stop = { id: string; key: StopKey; eyebrow: string; title: string; line: st
 type Phase = "off" | "start" | "touring" | "end";
 
 const ORDER: StopKey[] = ["gig", "side", "fun", "old"];
+
+/** In museum mode past work is one stop with no building-by-building steps: the museum itself. */
+const isMuseum = (s: Stop | undefined): boolean => MUSEUM_MODE && s?.key === "old";
+const stepsOf = (s: Stop): number => (isMuseum(s) ? 1 : s.buildings.length);
 
 /** The tour's stops in order, skipping scenes that don't exist or are empty. */
 function stopsFor(world: World): Stop[] {
@@ -41,12 +47,9 @@ function stopsFor(world: World): Stop[] {
 /** "Side quests · 2 of 5" for the building the tour is on, for its sign in the scene. */
 export function tourLabelOf(world: World, id: string): string | null {
   for (const st of stopsFor(world)) {
+    if (isMuseum(st)) continue;
     const i = st.buildings.findIndex((b) => b.id === id);
-    if (i >= 0) {
-      const b = st.buildings[i];
-      const label = b.parentId ? `${st.title} \u00b7 Client` : st.title;
-      return `${label} \u00b7 ${i + 1} of ${st.buildings.length}`;
-    }
+    if (i >= 0) return `${st.title} \u00b7 ${i + 1} of ${st.buildings.length}`;
   }
   return null;
 }
@@ -112,8 +115,8 @@ export function Tour({ restart, onActiveChange }: Props) {
       if (!s) return;
       const fx = useFx.getState();
       fx.setPlaza(s.id);
-      const at = Math.max(0, Math.min(b, s.buildings.length - 1));
-      fx.setTourId(s.buildings[at]?.id ?? null);
+      const at = Math.max(0, Math.min(b, stepsOf(s) - 1));
+      fx.setTourId(isMuseum(s) ? null : (s.buildings[at]?.id ?? null));
       setStopIdx(i);
       setBIdx(at);
     },
@@ -145,7 +148,7 @@ export function Tour({ restart, onActiveChange }: Props) {
 
   const next = useCallback(() => {
     if (!stop) return finish();
-    if (bIdx + 1 < stop.buildings.length) {
+    if (bIdx + 1 < stepsOf(stop)) {
       setBIdx(bIdx + 1);
       useFx.getState().setTourId(stop.buildings[bIdx + 1].id);
     } else if (stopIdx + 1 < stops.length) enter(stopIdx + 1);
@@ -157,7 +160,7 @@ export function Tour({ restart, onActiveChange }: Props) {
     if (bIdx > 0) {
       setBIdx(bIdx - 1);
       useFx.getState().setTourId(stop.buildings[bIdx - 1].id);
-    } else if (stopIdx > 0) enter(stopIdx - 1, stops[stopIdx - 1].buildings.length - 1);
+    } else if (stopIdx > 0) enter(stopIdx - 1, stepsOf(stops[stopIdx - 1]) - 1);
   }, [stop, bIdx, stopIdx, stops, enter]);
 
   const skip = useCallback(() => {
@@ -189,7 +192,7 @@ export function Tour({ restart, onActiveChange }: Props) {
     if (phase !== "touring") return;
     if (!stops.length) return exit();
     if (stopIdx >= stops.length) enter(stops.length - 1);
-    else if (bIdx >= stops[stopIdx].buildings.length) enter(stopIdx, stops[stopIdx].buildings.length - 1);
+    else if (bIdx >= stepsOf(stops[stopIdx])) enter(stopIdx, stepsOf(stops[stopIdx]) - 1);
   }, [phase, stops, stopIdx, bIdx, enter, exit]);
 
   useEffect(() => () => useFx.getState().setTourId(null), []);
@@ -197,7 +200,7 @@ export function Tour({ restart, onActiveChange }: Props) {
   useEffect(() => {
     if (phase === "off" || traveling) return;
     const onKey = (e: KeyboardEvent) => {
-      if (useFx.getState().selectedId) return;
+      if (useFx.getState().selectedId || useMuseum.getState().phase !== "off") return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
       const go = e.key === "ArrowRight" || e.key === " " || e.key === "Enter";
@@ -278,29 +281,78 @@ export function Tour({ restart, onActiveChange }: Props) {
 
   if (!stop || !spot || selectedId) return null;
   const nextStop = stops[stopIdx + 1];
-  const atEnd = !nextStop && bIdx === stop.buildings.length - 1;
+  const atEnd = !nextStop && bIdx === stepsOf(stop) - 1;
   const canBack = stopIdx > 0 || bIdx > 0;
+
+  const progress = (
+    <div className={styles.progress}>
+      <ol className={styles.segs} aria-label={`Area ${stopIdx + 1} of ${stops.length}`}>
+        {stops.map((st, i) => (
+          <li key={st.id} className={`${styles.seg} ${i === stopIdx ? styles.segOn : i < stopIdx ? styles.segDone : ""}`}>
+            <button type="button" onClick={() => enter(i)} aria-current={i === stopIdx ? "step" : undefined}>
+              <span className={styles.segBar} />
+              <span className={styles.segLabel}>{st.title}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <button type="button" className={styles.exit} onClick={exit} aria-label="Exit tour" title="Exit tour (Esc)">
+        <X size={18} strokeWidth={2.4} aria-hidden />
+      </button>
+    </div>
+  );
+
+  // The museum stop: one card and a way in. Going in ends the tour; leaving the museum puts you back in town.
+  if (isMuseum(stop)) {
+    const n = stop.buildings.length;
+    return (
+      <aside className={styles.panel} role="region" aria-label="Tour">
+        {progress}
+        <header className={styles.head} key="h-museum">
+          <span className={styles.eyebrow}>{stop.eyebrow}</span>
+          <h2 className={styles.name}>{stop.title}</h2>
+        </header>
+        <div className={styles.media} key="m-museum">
+          <div className={styles.plain}>
+            <p className={styles.plainLine}>{`${n} ${n === 1 ? "piece" : "pieces"} of past work hang inside. Step in to walk the wall.`}</p>
+            <div className={styles.chips}>
+              <button
+                type="button"
+                className={styles.primary}
+                onClick={() => {
+                  useFx.getState().setTourId(null);
+                  setPhase("off");
+                  useMuseum.getState().enter();
+                }}
+              >
+                <DoorOpen size={17} strokeWidth={2.3} aria-hidden /> Enter museum
+              </button>
+            </div>
+          </div>
+        </div>
+        <footer className={styles.foot}>
+          <div className={styles.where}>
+            <span className={styles.count}>{`Stop ${stopIdx + 1} of ${stops.length}`}</span>
+          </div>
+          <div className={styles.controls}>
+            <button type="button" className={styles.ghost} onClick={back} disabled={!canBack}>
+              <ArrowLeft size={16} strokeWidth={2.4} aria-hidden /> Back
+            </button>
+            <button type="button" className={styles.ghost} onClick={next}>
+              {atEnd ? "Finish" : "Next"} <ArrowRight size={18} strokeWidth={2.4} aria-hidden />
+            </button>
+          </div>
+        </footer>
+      </aside>
+    );
+  }
 
   return (
     <aside className={styles.panel} role="region" aria-label="Tour">
-      <div className={styles.progress}>
-        <ol className={styles.segs} aria-label={`Area ${stopIdx + 1} of ${stops.length}`}>
-          {stops.map((st, i) => (
-            <li key={st.id} className={`${styles.seg} ${i === stopIdx ? styles.segOn : i < stopIdx ? styles.segDone : ""}`}>
-              <button type="button" onClick={() => enter(i)} aria-current={i === stopIdx ? "step" : undefined}>
-                <span className={styles.segBar} />
-                <span className={styles.segLabel}>{st.title}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-        <button type="button" className={styles.exit} onClick={exit} aria-label="Exit tour" title="Exit tour (Esc)">
-          <X size={18} strokeWidth={2.4} aria-hidden />
-        </button>
-      </div>
+      {progress}
 
       <header className={styles.head} key={`h-${spot.id}`}>
-        <span className={styles.eyebrow}>{spot.parentId ? `${stop.title} \u00b7 Client` : stop.title}</span>
+        <span className={styles.eyebrow}>{stop.title}</span>
         <h2 className={styles.name}>{spot.name}</h2>
         <button type="button" className={styles.open} onClick={() => useFx.getState().select(spot.id)}>
           <Maximize2 size={14} strokeWidth={2.4} aria-hidden /> Open full page

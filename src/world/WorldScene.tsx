@@ -20,6 +20,8 @@ import { usePresence } from "./presence";
 import { Roads } from "./Roads";
 import { SceneLabel } from "./SceneLabel";
 import { Hubs } from "./Hubs";
+import { Museum } from "./Museum";
+import { MUSEUM_MODE } from "@/museum/flag";
 import { Realms } from "./Realms";
 import { TownCenter } from "./TownCenter";
 import { Terrain } from "./Terrain";
@@ -29,6 +31,23 @@ import { Airstrip, Dock, OpenSea, Plane, RouteLine, cameraFocus } from "./Voyage
 import styles from "./signs.module.css";
 
 const keyOf = (b: Building) => b.id;
+const sameHex = (a: { q: number; r: number }, b: { q: number; r: number }) => a.q === b.q && a.r === b.r;
+
+/**
+ * Museum mode: the map without past work. Past buildings, anything parented to one, and their
+ * spurs off the anchor go; the road to the anchor stays, paved, and leads to the museum.
+ */
+function museumView(world: World): World {
+  const past = new Set(world.buildings.filter((b) => b.status === "past").map((b) => b.id));
+  if (!past.size) return world;
+  return {
+    ...world,
+    buildings: world.buildings.filter((b) => !past.has(b.id) && !(b.parentId && past.has(b.parentId))),
+    roads: world.roads
+      .filter((rd) => !sameHex(rd.from, OLD_TOWN_ANCHOR))
+      .map((rd) => (sameHex(rd.to, OLD_TOWN_ANCHOR) ? { ...rd, kind: "paved" as const } : rd)),
+  };
+}
 const SUN_OFFSET = new THREE.Vector3(-7, 14, 11);
 
 /** Sun follows the camera so whichever island you're on gets crisp shadows. */
@@ -69,7 +88,7 @@ function Lights() {
   );
 }
 
-function Buildings({ world, epoch, interactive, editable }: { world: World; epoch: number; interactive: boolean; editable: boolean }) {
+function Buildings({ world, epoch, interactive }: { world: World; epoch: number; interactive: boolean }) {
   const entries = usePresence(world.buildings, keyOf, epoch, TIMING.leave * 1000 + 700);
   return (
     <group>
@@ -81,7 +100,6 @@ function Buildings({ world, epoch, interactive, editable }: { world: World; epoc
           born={e.born}
           leaving={e.leaving}
           interactive={interactive}
-          editable={editable}
         />
       ))}
     </group>
@@ -111,8 +129,11 @@ const Island = memo(function Island({ worldId, index }: { worldId: string; index
   const epoch = useWorldStore((s) => s.epoch);
   const traveling = useFx((s) => !!s.travel);
   const off = seaOffset(index);
-  const clearingKey = world
-    ? world.buildings
+  const view = useMemo(() => (world && MUSEUM_MODE ? museumView(world) : world), [world]);
+  const pastCount = world ? world.buildings.filter((b) => b.status === "past" && !b.parentId).length : 0;
+  const museumOn = MUSEUM_MODE && pastCount > 0;
+  const clearingKey = view
+    ? view.buildings
         .filter((b) => !b.parentId && (isGig(b) || hasGrounds(b.type, b.grounds)))
         .map((b) => `${b.hex.q},${b.hex.r},${b.status === "past" ? 1 : 0},${isGig(b) ? 1 : 0}`)
         .join("|")
@@ -133,18 +154,24 @@ const Island = memo(function Island({ worldId, index }: { worldId: string; index
             return { x: w.x, z: w.z, r: 1.15 };
           })
         : []),
+      ...(museumOn
+        ? [(() => {
+            const w = hexToWorld(OLD_TOWN_ANCHOR);
+            return { x: w.x, z: w.z, r: 1.45 };
+          })()]
+        : []),
       ...keepsakeClearings(spots),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [clearingKey, spots, world?.terrain],
+    [clearingKey, spots, world?.terrain, museumOn],
   );
-  if (!world) return null;
+  if (!world || !view) return null;
   return (
     <group position={[off.x, 0, off.z]}>
       <Terrain terrain={world.terrain} seed={world.id} />
       <Peaks seed={world.id} terrain={world.terrain} />
       <Trees seed={world.id} terrain={world.terrain} clearings={clearings} />
-      <Roads roads={world.roads} terrain={world.terrain} epoch={epoch} hubs={hubsFor(world.terrain)} />
+      <Roads roads={view.roads} terrain={world.terrain} epoch={epoch} hubs={hubsFor(world.terrain)} />
       <Keepsakes
         key={epoch}
         spots={spots}
@@ -154,11 +181,12 @@ const Island = memo(function Island({ worldId, index }: { worldId: string; index
         editable={isHome}
       />
       <TownCenter world={world} isHome={isHome} isCurrent={isCurrent} interactive={isCurrent && !traveling} />
-      <Realms world={world} interactive={isCurrent && !traveling} />
-      <Plazas world={world} interactive={isCurrent && !traveling} />
+      <Realms world={view} interactive={isCurrent && !traveling} />
+      <Plazas world={view} interactive={isCurrent && !traveling} />
       <Hubs world={world} interactive={isCurrent && !traveling} />
-      <Buildings world={world} epoch={epoch} interactive={isCurrent && !traveling} editable={isHome} />
-      {isCurrent && !traveling && isHome && (
+      {museumOn && <Museum world={world} count={pastCount} interactive={isCurrent && !traveling} />}
+      <Buildings world={view} epoch={epoch} interactive={isCurrent && !traveling} />
+      {isCurrent && !traveling && (
         <>
           <LotMarkers world={world} />
           <PlacementGhost terrain={world.terrain} />

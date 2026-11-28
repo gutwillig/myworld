@@ -48,6 +48,13 @@ const emptyShowcase = (t: Template): Showcase =>
 
 const catLabel = (c: Category) => CATEGORIES.find((x) => x.id === c)?.label ?? "";
 
+/** Phrases that signal the user wants to add past work directly. */
+const PAST_TRIGGERS = ["past work", "past project", "old work", "old project", "previous work", "previous project", "former", "retired"];
+const isPastWork = (text: string): boolean => {
+  const lower = text.toLowerCase();
+  return PAST_TRIGGERS.some((t) => lower.includes(t));
+};
+
 /** Where a new add lands by default: whatever part of town you're standing in. */
 const categoryFor = (focus: string | null): Category =>
   focus === HUB_FOCUS.old ? "past" : focus === HUB_FOCUS.fun ? "fun" : focus === HUB_FOCUS.side || !focus ? "side" : "gig";
@@ -84,6 +91,7 @@ export function PromptBar({ hidden, onPickingChange }: { hidden: boolean; onPick
   const [leavingType, setLeavingType] = useState<BuildingType | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const reqId = useRef<number>(0);
+  const pastShortcut = useRef<boolean>(false);
 
   const placeholder = useMemo(() => {
     // When zoomed into a realm, use realm-specific prompts
@@ -110,7 +118,12 @@ export function PromptBar({ hidden, onPickingChange }: { hidden: boolean; onPick
     onPickingChange?.(phase.kind === "picking");
     // Zoomed into a realm, the add goes there: skip the category question and start at the building type.
     // From the whole-world view, always ask the category first.
+    // Skip if we're using the past work shortcut (already set up).
     if (phase.kind === "picking") {
+      if (pastShortcut.current) {
+        pastShortcut.current = false;
+        return;
+      }
       const zoomed = useFx.getState().plazaId;
       const c = categoryFor(zoomed);
       setCategory(c);
@@ -125,6 +138,14 @@ export function PromptBar({ hidden, onPickingChange }: { hidden: boolean; onPick
     const id = ++reqId.current;
     const options = await suggestTypes(name);
     if (id !== reqId.current) return;
+    // "Past work" shortcut: skip category and type, go straight to showcase
+    if (isPastWork(name)) {
+      pastShortcut.current = true;
+      setCategory("past");
+      setChosenType("workshop"); // Default type for past work
+      setStep("showcase");
+      setActive(0);
+    }
     setPhase({ kind: "picking", name, options, search: false });
   }, []);
 
