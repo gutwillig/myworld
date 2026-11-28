@@ -43,10 +43,10 @@ export const ytEmbedUrl = (id: string): string =>
   `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
 
 /**
- * Reads an image file and returns a resized JPEG data URL (long edge capped), small
+ * Reads an image file and returns a resized JPEG (or PNG, to keep transparency) data URL (long edge capped), small
  * enough for localStorage. Falls back to the raw data URL if decoding fails.
  */
-export function fileToDataUrl(file: File, maxDim = 1600, quality = 0.82): Promise<string> {
+export function fileToDataUrl(file: File, maxDim = 1600, quality = 0.82, type: "image/jpeg" | "image/png" = "image/jpeg"): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Could not read that file."));
@@ -54,9 +54,12 @@ export function fileToDataUrl(file: File, maxDim = 1600, quality = 0.82): Promis
       const raw = reader.result as string;
       const img = new Image();
       img.onload = () => {
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
+        // SVGs without width/height report 0: draw those at maxDim.
+        const iw = img.width || maxDim;
+        const ih = img.height || maxDim;
+        const scale = Math.min(1, maxDim / Math.max(iw, ih));
+        const w = Math.max(1, Math.round(iw * scale));
+        const h = Math.max(1, Math.round(ih * scale));
         const c = document.createElement("canvas");
         c.width = w;
         c.height = h;
@@ -66,11 +69,71 @@ export function fileToDataUrl(file: File, maxDim = 1600, quality = 0.82): Promis
           return;
         }
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(c.toDataURL("image/jpeg", quality));
+        resolve(c.toDataURL(type, quality));
       };
       img.onerror = () => resolve(raw);
       img.src = raw;
     };
     reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * Crops a logo to its content. Background = transparent pixels (alpha < 16) or, when the top-left
+ * corner is opaque, pixels within 12 per channel of that corner colour. Adds 4% padding.
+ * Returns the cropped PNG and the corner colour as hex (null when the corner is transparent).
+ */
+export function trimLogo(dataUrl: string): Promise<{ src: string; bg: string | null }> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const w = img.width || 256;
+      const h = img.height || 256;
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      if (!ctx) return resolve({ src: dataUrl, bg: null });
+      ctx.drawImage(img, 0, 0, w, h);
+      const d = ctx.getImageData(0, 0, w, h).data;
+      const [cr, cg, cb, ca] = [d[0], d[1], d[2], d[3]];
+      const cornerOpaque = ca >= 16;
+      let x0 = w;
+      let y0 = h;
+      let x1 = -1;
+      let y1 = -1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          if (d[i + 3] < 16) continue;
+          if (cornerOpaque && Math.abs(d[i] - cr) <= 12 && Math.abs(d[i + 1] - cg) <= 12 && Math.abs(d[i + 2] - cb) <= 12) continue;
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      }
+      const hex = (n: number) => n.toString(16).padStart(2, "0");
+      const bg = cornerOpaque ? `#${hex(cr)}${hex(cg)}${hex(cb)}`.toUpperCase() : null;
+      // Nothing but background: keep the image as it is.
+      if (x1 < 0) return resolve({ src: dataUrl, bg });
+      const cw = x1 - x0 + 1;
+      const ch = y1 - y0 + 1;
+      const px = Math.round(cw * 0.04);
+      const py = Math.round(ch * 0.04);
+      const out = document.createElement("canvas");
+      out.width = cw + 2 * px;
+      out.height = ch + 2 * py;
+      const o = out.getContext("2d");
+      if (!o) return resolve({ src: dataUrl, bg });
+      if (bg) {
+        o.fillStyle = bg;
+        o.fillRect(0, 0, out.width, out.height);
+      }
+      o.drawImage(c, x0, y0, cw, ch, px, py, cw, ch);
+      resolve({ src: out.toDataURL("image/png"), bg });
+    };
+    img.onerror = () => resolve({ src: dataUrl, bg: null });
+    img.src = dataUrl;
   });
 }

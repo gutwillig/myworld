@@ -1,5 +1,5 @@
-import { memo, useEffect, useState } from "react";
-import { ArrowUpRight, MapPin, Trash2, X } from "lucide-react";
+import { memo, useEffect, useRef, useState } from "react";
+import { ArrowUpRight, ImagePlus, MapPin, Trash2, X } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
 import { BuildingIcon } from "@/buildings/BuildingIcon";
 import { buildingAccent } from "@/buildings/kit";
@@ -7,7 +7,7 @@ import { typeLabel } from "@/buildings/suggest";
 import type { Building, BuildingType, Link, Shot, Showcase, Status } from "@/store/types";
 import { PICKABLE_TYPES } from "@/store/types";
 import { ShowcaseEditor } from "@/showcase/ShowcaseEditor";
-import { launchOf, videoOf, ytEmbedUrl, type Embed } from "@/showcase/media";
+import { fileToDataUrl, launchOf, trimLogo, videoOf, ytEmbedUrl, type Embed } from "@/showcase/media";
 import { UpdatesField } from "@/updates/UpdatesField";
 import { useWorldStore } from "@/store/world";
 import { districtOf } from "@/grid/layout";
@@ -32,6 +32,8 @@ export type BuildingPanelProps = {
   onAccent: (hex: string) => void;
   /** Sets (or clears) the building's showcase. */
   onShowcase: (s: Showcase | undefined) => void;
+  /** Sets (or clears) the building's logo for the yard sign. */
+  onLogo: (logo: string | undefined, logoBg: string | undefined) => void;
   /** Opens a resident's profile (and a way to visit their world). */
   onOpenResident?: (name: string) => void;
   residentHasWorld?: (name: string) => boolean;
@@ -93,12 +95,14 @@ export const BuildingPanel = memo(function BuildingPanel({
   onGrounds,
   onAccent,
   onShowcase,
+  onLogo,
   onOpenResident,
   residentHasWorld,
   onPostUpdate,
   onRemoveUpdate,
 }: BuildingPanelProps) {
   const [typePicking, setTypePicking] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
   const isPast = building.status === "past";
   const isKid = !!building.parentId;
   const isGig = building.category === "gig";
@@ -231,6 +235,45 @@ export const BuildingPanel = memo(function BuildingPanel({
 
         <hr className={styles.rule} />
         <LookPicker building={building} onStyle={onStyle} onGrounds={onGrounds} onAccent={onAccent} />
+
+        <hr className={styles.rule} />
+        <h3 className={styles.sectionTitle}>Logo for yard sign (optional)</h3>
+        <input
+          ref={logoInputRef}
+          type="file"
+          accept="image/*"
+          style={{ display: "none" }}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+              const dataUrl = await fileToDataUrl(file, 512, 0.9, "image/png");
+              const { src, bg } = await trimLogo(dataUrl);
+              onLogo(src, bg ?? undefined);
+            } catch {
+              toast("Could not read that image.");
+            }
+            e.target.value = "";
+          }}
+        />
+        {building.logo ? (
+          <div className={styles.logoPreview}>
+            <img src={building.logo} alt="Logo" className={styles.logoImg} />
+            <div className={styles.logoActions}>
+              <button type="button" className={styles.logoBtn} onClick={() => logoInputRef.current?.click()}>
+                Change
+              </button>
+              <button type="button" className={styles.logoBtnDanger} onClick={() => onLogo(undefined, undefined)}>
+                Remove
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className={styles.addLogoBtn} onClick={() => logoInputRef.current?.click()}>
+            <ImagePlus size={18} strokeWidth={2} />
+            Add a logo sign
+          </button>
+        )}
 
         <hr className={styles.rule} />
         <ShowcaseEditor showcase={building.showcase} onChange={onShowcase} />

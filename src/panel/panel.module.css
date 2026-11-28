@@ -805,3 +805,71 @@ iframe.heroMedia {
   background: #2e4a3b;
   color: #f4f1e6;
 }
+
+/* --- Logo / yard sign --- */
+.logoPreview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(46, 74, 59, 0.045);
+}
+
+.logoImg {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.logoActions {
+  display: flex;
+  gap: 8px;
+}
+
+.logoBtn,
+.logoBtnDanger {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(46, 74, 59, 0.15);
+  border-radius: 999px;
+  background: #fff;
+  font: 600 13px/1 var(--font-ui);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.logoBtn:hover {
+  background: rgba(46, 74, 59, 0.06);
+  border-color: rgba(46, 74, 59, 0.25);
+}
+
+.logoBtnDanger:hover {
+  background: rgba(229, 105, 79, 0.1);
+  border-color: rgba(229, 105, 79, 0.4);
+  color: var(--coral-deep);
+}
+
+.addLogoBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1.5px dashed rgba(46, 74, 59, 0.2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 14px/1 var(--font-ui);
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.addLogoBtn:hover {
+  background: rgba(46, 74, 59, 0.045);
+  border-color: rgba(46, 74, 59, 0.35);
+}

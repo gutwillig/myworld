@@ -57,6 +57,10 @@ export type Building = {
   showcase?: Showcase;
   /** News posted by the owner, newest first. Missing = none yet. */
   updates?: BuildingUpdate[];
+  /** Logo image data URL for the yard sign. Missing = no sign. */
+  logo?: string;
+  /** The logo's background colour (detected from the image corner). */
+  logoBg?: string;
   /** "gig" = the owner's main job: drawn as a plaza with its clients around it. */
   category?: "gig";
   /** Set on plaza buildings: the main-gig building whose plaza this sits on. */

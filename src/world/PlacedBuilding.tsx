@@ -12,6 +12,7 @@ import { CLIENT_SCALE, HQ_SCALE, HUB_FOCUS, clampSpot, isGig } from "@/grid/plaz
 import { groundHeight, terrainProfile } from "@/grid/terrainProfile";
 import type { Building, Terrain } from "@/store/types";
 import { Dust } from "./Dust";
+import { LogoBoard } from "./LogoBoard";
 import { isFresh, latestUpdate } from "@/updates/news";
 import { SceneLabel } from "./SceneLabel";
 import { TIMING, clamp01, easeInCubic, easeOutBack, easeOutCubic, useFx } from "./fx";
@@ -387,6 +388,7 @@ export const PlacedBuilding = memo(function PlacedBuilding({ building, terrain, 
         </mesh>
         <group ref={inner} onPointerDown={onDown} onPointerOver={onOver} onPointerOut={onOut} onClick={onClick}>
           <BuildingMesh type={building.type} style={building.style} accent={accent} faded={shown.past} onHeight={setHeight} />
+          {building.logo && <LogoBoard logo={building.logo} bg={building.logoBg} faded={shown.past} />}
         </group>
         <Dust at={dustAt} color={shown.past ? "#E4D6B8" : "#EFE7D6"} />
         {/* On mobile, only show labels for main gig, selected, or hovered buildings */}

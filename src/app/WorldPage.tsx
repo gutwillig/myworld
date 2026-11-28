@@ -382,6 +382,7 @@ export default function WorldPage() {
             onGrounds={(grounds) => updateBuilding(building.id, { grounds })}
             onAccent={(accent) => updateBuilding(building.id, { accent })}
             onShowcase={(showcase) => updateBuilding(building.id, { showcase })}
+            onLogo={(logo, logoBg) => updateBuilding(building.id, { logo, logoBg })}
             onOpenResident={openResident}
             residentHasWorld={residentHasWorld}
             onPostUpdate={postUpdate}
