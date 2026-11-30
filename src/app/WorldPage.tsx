@@ -429,7 +429,7 @@ export default function WorldPage() {
       {/* Show CTA for visitors viewing someone else's world */}
       <VisitorCta
         ownerName={world.ownerName}
-        hidden={touring || isHome || panelOpen || !!travel || !!arrived || !started}
+        hidden // disabled for now
       />
     </main>
   );
