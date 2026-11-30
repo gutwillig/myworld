@@ -379,8 +379,8 @@ export default function WorldPage() {
         </button>
       )}
 
-      {/* Hide prompt bar on mobile when visiting someone else's world */}
-      <PromptBar hidden={touring || panelOpen || !!travel || !!arrived || !!moving || visiting || (isMobile && !isHome)} onPickingChange={setPicking} />
+      {/* Hide prompt bar when visiting someone else's world */}
+      <PromptBar hidden={touring || panelOpen || !!travel || !!arrived || !!moving || visiting || !isHome} onPickingChange={setPicking} />
 
       {building && showPanel && (
         <div className={`${styles.panelSlot} ${closing ? styles.panelOut : styles.panelIn}`} key={building.id}>
