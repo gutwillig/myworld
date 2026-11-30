@@ -250,7 +250,8 @@ export const Realms = memo(function Realms({ world, interactive }: { world: Worl
             : 2 - Math.hypot(x - rm.anchor.x, z - rm.anchor.z);
           // ...and clear of the house in the middle and its name sign.
           const homeD = Math.min(Math.hypot(x, z) - 1.6, Math.hypot(x + 1.3, z + 1.3) - 1.2);
-          const s = Math.min(edgeD * 1.5, siteD, homeD) - Math.hypot(x, z) * 0.02;
+          // Bias away from high z (bottom of screen where the dock sits).
+          const s = Math.min(edgeD * 1.5, siteD, homeD) - Math.hypot(x, z) * 0.02 - Math.max(0, z) * 0.15;
           if (s > best.s) best = { x, z, s };
         }
       return best;
