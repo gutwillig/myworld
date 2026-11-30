@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, DoorOpen, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, DoorOpen, Pencil, Play } from "lucide-react";
 import { BuildingIcon } from "@/buildings/BuildingIcon";
 import { buildingAccent } from "@/buildings/kit";
 import { typeLabel } from "@/buildings/suggest";
@@ -350,6 +350,13 @@ function CloseUp({ b, onBack }: { b: Building; onBack: () => void }) {
   const reel = sc?.template === "reel" || (!sc && !!video);
   // The reel already plays the video link, so it isn't repeated as a chip.
   const links = reel ? b.links.filter((l) => !parseVideo(l.url)) : b.links;
+  const isHome = useWorldStore((s) => s.currentId === s.homeId);
+  const leave = useMuseum((s) => s.leave);
+  const onEdit = useCallback(() => {
+    leave();
+    // Wait for museum to close, then select the building to open its panel
+    window.setTimeout(() => useFx.getState().select(b.id), 400);
+  }, [b.id, leave]);
   return (
     <div className={styles.close} key={b.id}>
       <article className={styles.closeCard}>
@@ -357,6 +364,11 @@ function CloseUp({ b, onBack }: { b: Building; onBack: () => void }) {
           <button type="button" className={styles.back} onClick={onBack} autoFocus>
             <ArrowLeft size={16} strokeWidth={2.4} aria-hidden /> Back to the wall
           </button>
+          {isHome && (
+            <button type="button" className={styles.edit} onClick={onEdit}>
+              <Pencil size={14} strokeWidth={2.4} aria-hidden /> Edit
+            </button>
+          )}
         </header>
         <div className={styles.closeTitle}>
           <BuildingIcon type={b.type} style={b.style} accent={accent} size={44} alt="" />
