@@ -30,7 +30,7 @@ const putting: GroundsDef["build"] = (ctx, { face }) =>
   along(
     group(
       patch(ctx, C.green, 0.34, [0.88, -0.02, 0], 1, 0.78, 0.07),
-      patch(ctx, "#9AD27E", 0.18, [0.94, -0.01, 0.05], 1, 0.85, 0.07),
+      patch(ctx, "#9AD27E", 0.18, [0.94, 0.052, 0.05], 1, 0.85, 0.015),
       cyl(ctx, C.dark, 0.03, 0.03, 0.01, 8, [0.98, 0.07, 0.06]),
       flag(ctx, ctx.accent, [0.98, 0.05, 0.06], 0.55),
       blob(ctx, C.trim, 0.025, [0.78, 0.08, -0.1]),
