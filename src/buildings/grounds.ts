@@ -37,8 +37,8 @@ const none: GroundsDef["build"] = () => group();
 // ── Golf ───────────────────────────────────────────────────────────────────
 
 /**
- * Tops of the golf layers. The lot pad's top is at 0.05 and the hover ring at 0.07, so turf starts
- * above both, and above the ground's own bumps. Every overlapping layer gets its own height: two at the same height flicker.
+ * Tops of the golf layers. Turf starts above the lot pad (0.05), the hover ring (0.07) and the
+ * ground's own bumps. Every overlapping layer gets its own height: two at the same height flicker.
  */
 const TURF = { rough: 0.092, fairway: 0.104, hazard: 0.108, green: 0.12, cup: 0.128 };
 const ROUGH = "#79B45F";
@@ -124,13 +124,13 @@ const range: GroundsDef["build"] = (ctx, { face }) => {
     m.castShadow = false;
     return m;
   };
-  const g = group(slab(FAIRWAY, 0.6, 0.74, TURF.rough, 1.0, 0, 0.2));
-  for (const x of [0.9, 1.14]) g.add(slab(ROUGH, 0.1, 0.74, TURF.fairway, x, 0));
+  const g = group(slab(FAIRWAY, 0.54, 0.74, TURF.rough, 1.03, 0, 0.2));
+  for (const x of [0.96, 1.16]) g.add(slab(ROUGH, 0.1, 0.74, TURF.fairway, x, 0));
   for (const z of [-0.22, 0, 0.22]) {
-    g.add(slab(TEE, 0.1, 0.12, TURF.green, 0.77, z));
-    g.add(blob(ctx, C.trim, 0.02, [0.79, TURF.green + 0.016, z + 0.02]));
+    g.add(slab(TEE, 0.1, 0.12, TURF.green, 0.83, z));
+    g.add(blob(ctx, C.trim, 0.02, [0.85, TURF.green + 0.016, z + 0.02]));
   }
-  for (const [x, z] of [[0.97, -0.12], [1.03, 0.18], [1.14, -0.05], [1.2, 0.24], [0.9, 0.3]] as const) {
+  for (const [x, z] of [[0.97, -0.12], [1.03, 0.18], [1.14, -0.05], [1.2, 0.24], [0.94, 0.3]] as const) {
     g.add(blob(ctx, C.trim, 0.016, [x, TURF.fairway + 0.012, z]));
   }
   g.add(pin(ctx, "#F2C14E", [1.0, TURF.rough - 0.01, -0.2], 0.24, face));
