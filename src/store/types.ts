@@ -11,6 +11,12 @@ export type BuildingType =
   | "workshop"
   | "clubhouse"
   | "batting"
+  | "laboratory"
+  | "dental"
+  | "camera"
+  | "stage"
+  | "arcade"
+  | "ship"
   | "theater"
   | "exchange"
   | "tower"
@@ -114,6 +120,12 @@ export const PICKABLE_TYPES: BuildingType[] = [
   "workshop",
   "clubhouse",
   "batting",
+  "laboratory",
+  "dental",
+  "camera",
+  "stage",
+  "arcade",
+  "ship",
   "theater",
   "exchange",
   "tower",

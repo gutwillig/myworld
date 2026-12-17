@@ -1,11 +1,17 @@
 import type { BuildingType } from "@/store/types";
+import { arcade } from "./arcade";
 import { batting } from "./batting";
+import { camera } from "./camera";
 import { clinic } from "./clinic";
 import { clubhouse } from "./clubhouse";
 import type { KitBuilder } from "./common";
+import { dental } from "./dental";
 import { exchange } from "./exchange";
 import { house } from "./house";
+import { laboratory } from "./laboratory";
 import { office } from "./office";
+import { ship } from "./ship";
+import { stage } from "./stage";
 import { storefront } from "./storefront";
 import { studio } from "./studio";
 import { theater } from "./theater";
@@ -19,6 +25,12 @@ export const KIT: Record<BuildingType, KitBuilder> = {
   workshop,
   clubhouse,
   batting,
+  laboratory,
+  dental,
+  camera,
+  stage,
+  arcade,
+  ship,
   theater,
   exchange,
   tower,
@@ -36,6 +48,12 @@ export const DEFAULT_ACCENT: Record<BuildingType, string> = {
   workshop: "#D9A441",
   clubhouse: "#E5694F",
   batting: "#E5694F",
+  laboratory: "#E5694F",
+  dental: "#6F8FC9",
+  camera: "#E5694F",
+  stage: "#B86A8F",
+  arcade: "#D9A441",
+  ship: "#C4573A",
   theater: "#C4573A",
   exchange: "#4E8F8A",
   tower: "#6F8FC9",

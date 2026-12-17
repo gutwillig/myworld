@@ -9,7 +9,15 @@ describe("suggest", () => {
     ["Jake's film", "theater"],
     ["Stoked Capital", "exchange"],
     ["side project app", "workshop"],
-    ["Bright Dental", "clinic"],
+    ["Bright Dental", "dental"],
+    ["Wellness clinic", "clinic"],
+    ["DrugHunter", "laboratory"],
+    ["Research lab", "laboratory"],
+    ["Locket Camera", "camera"],
+    ["Live Nation", "stage"],
+    ["Music venue", "stage"],
+    ["Showdown Game", "arcade"],
+    ["Carnival Cruise Line", "ship"],
     ["design agency", "studio"],
   ])("%s -> %s first", (input, expected) => {
     expect(suggestSync(input)[0]).toBe(expected);

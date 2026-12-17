@@ -25,11 +25,11 @@ export const batting: KitBuilder = (ctx) => {
   for (const z of [-0.12, 0.48]) {
     g.add(box(ctx, C.metal, [1.094, 0.036, 0.036], [0, top, z]));
     for (const y of [0.22, 0.38]) g.add(box(ctx, NET, [1.06, 0.007, 0.007], [0, y, z]));
-    for (const x of [-0.4, -0.265, -0.13, 0.13, 0.265, 0.4]) g.add(box(ctx, NET, [0.008, top - 0.05, 0.008], [x, 0.05, z]));
+    for (const x of [-0.4, -0.265, -0.13, 0.13, 0.265, 0.4]) g.add(box(ctx, NET, [0.008, top - 0.06, 0.008], [x, 0.05, z]));
   }
   for (const x of [-0.53, 0.53]) {
     for (const y of [0.22, 0.38]) g.add(box(ctx, NET, [0.007, 0.007, 0.6], [x, y, 0.18]));
-    for (const z of [0.03, 0.18, 0.33]) g.add(box(ctx, NET, [0.008, top - 0.05, 0.008], [x, 0.05, z]));
+    for (const z of [0.03, 0.18, 0.33]) g.add(box(ctx, NET, [0.008, top - 0.06, 0.008], [x, 0.05, z]));
   }
   for (const x of [-0.4, -0.265, -0.13, 0.13, 0.265, 0.4]) g.add(box(ctx, NET, [0.008, 0.008, 0.6], [x, top + 0.004, 0.18]));
   for (const z of [0.03, 0.18, 0.33]) g.add(box(ctx, NET, [1.06, 0.007, 0.007], [0, top + 0.008, z]));

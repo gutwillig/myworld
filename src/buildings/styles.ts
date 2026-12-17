@@ -22,7 +22,7 @@ export const STYLES: Record<BuildingType, StyleDef[]> = {
   workshop: [
     { id: "shed", label: "Open shed", build: KIT.workshop },
     { id: "garage", label: "Garage", build: alt.workshopGarage },
-    { id: "greenhouse", label: "Greenhouse lab", build: alt.workshopGreenhouse },
+    { id: "greenhouse", label: "Greenhouse", build: alt.workshopGreenhouse },
   ],
   clubhouse: [
     { id: "lodge", label: "Lodge", build: KIT.clubhouse },
@@ -30,6 +30,12 @@ export const STYLES: Record<BuildingType, StyleDef[]> = {
     { id: "modern", label: "Modern club", build: alt.clubhouseModern },
   ],
   batting: [{ id: "cage", label: "Batting cage", build: KIT.batting }],
+  laboratory: [{ id: "microscope", label: "Microscope lab", build: KIT.laboratory }],
+  dental: [{ id: "tooth", label: "Giant tooth", build: KIT.dental }],
+  camera: [{ id: "camera", label: "Camera shop", build: KIT.camera }],
+  stage: [{ id: "shell", label: "Concert venue", build: KIT.stage }],
+  arcade: [{ id: "cabinet", label: "Arcade", build: KIT.arcade }],
+  ship: [{ id: "liner", label: "Cruise ship", build: KIT.ship }],
   theater: [
     { id: "marquee", label: "Marquee", build: KIT.theater },
     { id: "drivein", label: "Drive-in", build: alt.theaterDriveIn },

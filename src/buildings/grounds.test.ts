@@ -62,3 +62,19 @@ describe("clubhouse grounds", () => {
     });
   }
 });
+
+describe("one-off building types", () => {
+  const ctx = makeCtx("#E5694F", false);
+  for (const type of ["batting", "laboratory", "dental", "camera", "stage", "arcade", "ship"] as const) {
+    it(`${type} has no flickering layers`, () => {
+      expect(flickers(STYLES[type][0].build(ctx).group)).toEqual([]);
+    });
+
+    it(`${type} reports its real height and fits its lot`, () => {
+      const { group, height } = STYLES[type][0].build(ctx);
+      const bounds = new THREE.Box3().setFromObject(group, true);
+      expect(Math.abs(bounds.max.y - height)).toBeLessThan(0.12);
+      expect(Math.max(-bounds.min.x, bounds.max.x, -bounds.min.z, bounds.max.z)).toBeLessThan(1);
+    });
+  }
+});
