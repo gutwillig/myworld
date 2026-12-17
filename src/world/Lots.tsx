@@ -7,6 +7,7 @@ import { styleOf } from "@/buildings/styles";
 import { seaOffset } from "@/grid/archipelago";
 import { type Hex, hexEquals, hexKey, hexRing, hexToWorld } from "@/grid/hex";
 import { type LotZone, freeLots, HOME, WORLD_RADIUS } from "@/grid/layout";
+import { isGig } from "@/grid/plaza";
 import { coastCoord, groundHeight, terrainProfile } from "@/grid/terrainProfile";
 import { type KeepsakeSpot, keepsakeFits, placeKeepsakes } from "@/keepsakes/place";
 import type { BuildingType, Terrain, World } from "@/store/types";
@@ -42,17 +43,20 @@ function allLandHexes(terrain: Terrain, excludeIds: Set<string>): Hex[] {
   return result;
 }
 
-/** Lots you could use right now: free town lots while placing, any land hex while moving. */
+/** Where a building can be dropped: the main gig on any free land, everyone else on a free lot in a district. */
+function moveTargets(w: World, id: string): Lot[] {
+  const moving = w.buildings.find((b) => b.id === id);
+  const others = w.buildings.filter((b) => b.id !== id);
+  const hexes =
+    moving && isGig(moving) ? allLandHexes(w.terrain, new Set(others.map((b) => hexKey(b.hex)))) : freeLots(w.terrain, others, "active");
+  return hexes.map((hex) => ({ hex, zone: "active" as const }));
+}
+
+/** Lots you could use right now: free town lots while placing, wherever the building may go while moving. */
 function candidateLots(): Lot[] {
   const fx = useFx.getState();
   const w = useWorldStore.getState().world;
-  if (fx.moving) {
-    const others = w.buildings.filter((b) => b.id !== fx.moving?.id);
-    const taken = new Set(others.map((b) => hexKey(b.hex)));
-    // Use flexible mode: allow any land hex
-    const landHexes = allLandHexes(w.terrain, taken);
-    return landHexes.map((hex) => ({ hex, zone: "active" as const }));
-  }
+  if (fx.moving) return moveTargets(w, fx.moving.id);
   if (fx.placement) return freeLots(w.terrain, w.buildings, fx.placement.district ?? "active").map((hex) => ({ hex, zone: "active" as const }));
   return [];
 }
@@ -301,13 +305,7 @@ export function LotMarkers({ world }: { world: World }) {
       ];
     }
     if (movingId && world.buildings.find((b) => b.id === movingId)?.parentId) return [];
-    if (movingId) {
-      // Flexible mode: show all land hexes
-      const others = world.buildings.filter((b) => b.id !== movingId);
-      const taken = new Set(others.map((b) => hexKey(b.hex)));
-      const landHexes = allLandHexes(world.terrain, taken);
-      return landHexes.map((hex) => ({ hex, zone: "active" as const }));
-    }
+    if (movingId) return moveTargets(world, movingId);
     if (placing) return freeLots(world.terrain, world.buildings, placingDistrict ?? "active").map((hex) => ({ hex, zone: "active" as const }));
     return [];
   }, [world, placing, placingDistrict, movingId, carrying, hasPast]);

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { User, Session } from "@supabase/supabase-js";
+import { useWorldStore } from "@/store/world";
 import { supabase } from "./supabase";
 
 type AuthState = {
@@ -9,6 +10,10 @@ type AuthState = {
   sendMagicLink: (email: string, displayName?: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 };
+
+const DRAFT_PARAM = "draft";
+/** True when this page was opened from a sign-in link requested by a browser that already has a world. */
+export const openedFromDraft = new URLSearchParams(window.location.search).has(DRAFT_PARAM);
 
 const AuthContext = createContext<AuthState | null>(null);
 
@@ -36,10 +41,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const sendMagicLink = async (email: string, displayName?: string) => {
+    // The world they've built lives in this browser until it's saved. The marker lets another device
+    // that opens the link explain that, rather than start them over.
+    const draft = useWorldStore.getState().started;
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: window.location.origin + (draft ? `/?${DRAFT_PARAM}=1` : ""),
         data: displayName ? { display_name: displayName } : undefined,
       },
     });

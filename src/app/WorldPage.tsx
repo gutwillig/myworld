@@ -69,9 +69,9 @@ export default function WorldPage() {
   const setPlaza = useFx((s) => s.setPlaza);
   const order = useWorldStore((s) => s.order);
   const started = useWorldStore((s) => s.started);
+  const targetId = worldSlug ? getWorldBySlug({ worlds, homeId, started }, worldSlug)?.id : homeId;
   const isHome = currentId === homeId;
   const isMobile = useIsMobile();
-  const targetId = worldSlug ? getWorldBySlug(worlds, worldSlug)?.id : homeId;
 
   const building = travel ? null : (world.buildings.find((b) => b.id === selectedId) ?? null);
   const panelOpen = !!building;
@@ -82,35 +82,26 @@ export default function WorldPage() {
     setEditOverride(false);
   }, [selectedId]);
 
-  // Load public world from Supabase if not found locally
+  // Someone else's world comes from Supabase. A copy from an earlier visit shows right away and is
+  // refreshed once per page load, so visitors always end up with the owner's latest.
   const loadAttempted = useRef<Set<string>>(new Set());
   useEffect(() => {
-    if (!worldSlug || targetId || loadingPublicWorld || loadAttempted.current.has(worldSlug)) return;
+    if (!worldSlug || targetId === homeId || loadingPublicWorld || loadAttempted.current.has(worldSlug)) return;
 
     loadAttempted.current.add(worldSlug);
-    setLoadingPublicWorld(true);
+    const haveCopy = !!targetId;
+    if (!haveCopy) setLoadingPublicWorld(true);
 
     loadWorldBySlug(worldSlug).then(({ world: publicWorld, error }) => {
+      if (publicWorld) useWorldStore.getState().receiveWorld(publicWorld);
+      if (haveCopy) return;
       setLoadingPublicWorld(false);
-      if (error) {
-        console.error("[WorldPage] Failed to load public world:", error);
-        toast("Couldn't load that world right now.");
-        navigate("/", { replace: true });
-        return;
-      }
-      if (!publicWorld) {
-        toast("There's no world by that name yet.");
-        navigate("/", { replace: true });
-        return;
-      }
-      // Add the public world to local store and navigate to it
-      const store = useWorldStore.getState();
-      const newWorlds = { ...store.worlds, [publicWorld.id]: publicWorld };
-      const newOrder = store.order.includes(publicWorld.id) ? store.order : [...store.order, publicWorld.id];
-      useWorldStore.setState({ worlds: newWorlds, order: newOrder });
-      store.visit(publicWorld.id);
+      if (publicWorld) return;
+      if (error) console.error("[WorldPage] Failed to load public world:", error);
+      toast(error ? "Couldn't load that world right now." : "There's no world by that name yet.");
+      navigate("/", { replace: true });
     });
-  }, [worldSlug, targetId, loadingPublicWorld, navigate]);
+  }, [worldSlug, targetId, homeId, loadingPublicWorld, navigate]);
 
   // The URL decides which world you're on. First load jumps straight there; after that, you sail.
   const firstVisit = useRef<boolean>(true);
@@ -391,6 +382,7 @@ export default function WorldPage() {
             onRename={(name) => updateBuilding(building.id, { name })}
             onOneLiner={(oneLiner) => updateBuilding(building.id, { oneLiner })}
             onStatus={onStatus}
+            onType={(type) => updateBuilding(building.id, { type })}
             onLinks={(links: Link[]) => updateBuilding(building.id, { links })}
             onResidents={(residents: string[]) => updateBuilding(building.id, { residents })}
             onKnockDown={onKnockDown}

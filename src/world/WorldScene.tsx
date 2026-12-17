@@ -88,7 +88,7 @@ function Lights() {
   );
 }
 
-function Buildings({ world, epoch, interactive }: { world: World; epoch: number; interactive: boolean }) {
+function Buildings({ world, epoch, interactive, editable }: { world: World; epoch: number; interactive: boolean; editable: boolean }) {
   const entries = usePresence(world.buildings, keyOf, epoch, TIMING.leave * 1000 + 700);
   return (
     <group>
@@ -100,6 +100,7 @@ function Buildings({ world, epoch, interactive }: { world: World; epoch: number;
           born={e.born}
           leaving={e.leaving}
           interactive={interactive}
+          editable={editable}
         />
       ))}
     </group>
@@ -185,7 +186,7 @@ const Island = memo(function Island({ worldId, index }: { worldId: string; index
       <Plazas world={view} interactive={isCurrent && !traveling} />
       <Hubs world={world} interactive={isCurrent && !traveling} />
       {museumOn && <Museum world={world} count={pastCount} interactive={isCurrent && !traveling} />}
-      <Buildings world={view} epoch={epoch} interactive={isCurrent && !traveling} />
+      <Buildings world={view} epoch={epoch} interactive={isCurrent && !traveling} editable={isHome} />
       {isCurrent && !traveling && (
         <>
           <LotMarkers world={world} />

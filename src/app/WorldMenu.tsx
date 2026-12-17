@@ -14,7 +14,7 @@ import {
 import { useFx } from "@/world/fx";
 import { useWorldStore } from "@/store/world";
 import { useAuth } from "@/lib/auth";
-import { saveWorld } from "@/lib/worldSync";
+import { syncHome } from "@/lib/cloud";
 import styles from "./chrome.module.css";
 
 /** Share and Reset — the main world actions in one quiet corner pill. */
@@ -31,20 +31,13 @@ export function WorldMenu() {
       return;
     }
     setSyncing(true);
-    console.log("[WorldMenu] Force sync - user:", user.id, "world:", world.id, "slug:", world.slug);
-    const { error, migratedWorld } = await saveWorld(world, user.id);
+    const { error, slug } = await syncHome(user.id, true);
     setSyncing(false);
     if (error) {
       console.error("[WorldMenu] Sync failed:", error);
       toast.error("Sync failed: " + error.message);
     } else {
-      // If IDs were migrated, update the local store
-      if (migratedWorld) {
-        useWorldStore.getState().replaceWorld(migratedWorld);
-        toast.success(`Synced! Your world is shareable at /w/${migratedWorld.slug}`);
-      } else {
-        toast.success(`Synced! Your world is shareable at /w/${world.slug}`);
-      }
+      toast.success(`Synced! Your world is shareable at /w/${slug}`);
     }
   };
 

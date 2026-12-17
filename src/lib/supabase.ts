@@ -35,17 +35,17 @@ export type DbBuilding = {
   status: "active" | "past" | "lab";
   hex_q: number;
   hex_r: number;
-  style?: string;
-  grounds?: string;
-  accent_color?: string;
-  category?: string;
-  parent_id?: string;
-  spot_x?: number;
-  spot_z?: number;
-  client?: string;
-  showcase_template?: string;
-  showcase_tagline?: string;
-  showcase_data?: string; // JSON string for template-specific data
+  style?: string | null;
+  grounds?: string | null;
+  accent_color?: string | null;
+  category?: string | null;
+  parent_id?: string | null;
+  spot_x?: number | null;
+  spot_z?: number | null;
+  client?: string | null;
+  showcase_template?: string | null;
+  showcase_tagline?: string | null;
+  showcase_data?: string | null; // JSON string for template-specific data
   created_at: string;
   updated_at: string;
 };

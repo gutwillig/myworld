@@ -287,7 +287,7 @@ type WorldState = WorldBook & {
   updateBuilding: (
     id: string,
     patch: Partial<
-      Pick<Building, "name" | "oneLiner" | "links" | "residents" | "type" | "style" | "grounds" | "accent" | "showcase" | "client">
+      Pick<Building, "name" | "oneLiner" | "links" | "residents" | "type" | "style" | "grounds" | "accent" | "showcase" | "client" | "logo" | "logoBg">
     >,
   ) => void;
   /** Moves a building to a free lot. Old Town lots make it past; town lots bring it back. */
@@ -301,12 +301,19 @@ type WorldState = WorldBook & {
   setTownCenter: (center: TownCenter) => void;
   /** Your elevator pitch, shown to visitors. */
   setPitch: (pitch: string) => void;
-  replaceWorld: (world: World) => void;
+  /** Makes a saved world your own. `keepOld` leaves the one it replaces on the map as a neighbor. */
+  adoptHome: (world: World, opts: { keepOld: boolean; started: boolean }) => void;
+  /** Gives your world the id it's saved under. */
+  rekeyHome: (id: string) => void;
+  /** Sets your world's address, once the server has settled which one is free. */
+  setHomeSlug: (slug: string) => void;
   reset: () => void;
   /** Starts a new, empty world for a friend and returns it. */
   createWorld: (ownerName: string) => World;
   /** Makes a world the one on screen. Travel animation lives in the renderer. */
   visit: (id: string) => void;
+  /** Adds someone's published world, or refreshes the copy we already have. Never touches your own. */
+  receiveWorld: (world: World) => void;
   /** First-run: skin the home world with the chosen terrain and seed its keepsakes. */
   chooseHome: (terrain: Terrain) => void;
   /** Re-skins the home world's town (beach ↔ mountain), keeping buildings and keepsakes. */
@@ -384,21 +391,6 @@ export const useWorldStore = create<WorldState>()(
     (set, get) => {
       /** Writes the current world back into the book. */
       const commit = (world: World) => ({ world, worlds: { ...get().worlds, [world.id]: world } });
-      /** Swaps the current world for a different one (import/reset), keeping its place in the sea. */
-      const swapCurrent = (next: World) => {
-        const { worlds, order, homeId, currentId } = get();
-        const rest = { ...worlds };
-        delete rest[currentId];
-        const id = rest[next.id] ? uuid() : next.id;
-        const world = withRoads({ ...next, id, slug: uniqueWorldSlug(next.slug || next.ownerName, rest) });
-        return {
-          world,
-          worlds: { ...rest, [id]: world },
-          order: order.map((x) => (x === currentId ? id : x)),
-          homeId: homeId === currentId ? id : homeId,
-          currentId: id,
-        };
-      };
       return {
       version: STORE_VERSION,
       ...firstBook,
@@ -576,6 +568,8 @@ export const useWorldStore = create<WorldState>()(
         const isLand = coastCoord(p, w.x, w.z) < p.sandStart - 0.4;
         const inBounds = dist >= 2 && dist <= WORLD_RADIUS;
         if (!isLand || !inBounds) return false;
+        // Only the main gig can stand outside a district; anything else would be sent straight back to one.
+        if (!isGig(b) && b.status !== "past" && !districtOf(world.terrain, hex)) return false;
 
         // Check if another building is already there
         if (world.buildings.some((x) => x.id !== id && x.parentId !== id && hexEquals(x.hex, hex))) return false;
@@ -625,7 +619,36 @@ export const useWorldStore = create<WorldState>()(
         set(commit({ ...world, pitch: clean }));
       },
 
-      replaceWorld: (w) => set((s) => ({ ...swapCurrent(w), epoch: s.epoch + 1 })),
+      adoptHome: (next, { keepOld, started }) => {
+        const { worlds, order, homeId, currentId, epoch } = get();
+        const rest = { ...worlds };
+        delete rest[homeId];
+        delete rest[next.id]; // A copy from visiting your own public page.
+        const world = withRoads(next);
+        const keep = keepOld && homeId !== next.id ? worlds[homeId] : undefined;
+        if (keep) rest[homeId] = { ...keep, slug: uniqueWorldSlug(keep.slug, { ...rest, [world.id]: world }) };
+        const others = order.filter((id) => id !== homeId && id !== world.id);
+        const onScreen = currentId === homeId || currentId === world.id;
+        set({
+          worlds: { ...rest, [world.id]: world },
+          order: [world.id, ...others, ...(keep ? [homeId] : [])],
+          homeId: world.id,
+          started,
+          epoch: epoch + 1,
+          ...(onScreen ? { currentId: world.id, world } : {}),
+        });
+      },
+
+      rekeyHome: (id) => {
+        const { worlds, homeId } = get();
+        get().adoptHome({ ...worlds[homeId], id }, { keepOld: false, started: true });
+      },
+
+      setHomeSlug: (slug) => {
+        const { worlds, homeId, currentId } = get();
+        const next = { ...worlds[homeId], slug };
+        set({ worlds: { ...worlds, [homeId]: next }, ...(currentId === homeId ? { world: next } : {}) });
+      },
 
       reset: () => {
         // Force localStorage sync to ensure state is persisted before reset
@@ -645,14 +668,13 @@ export const useWorldStore = create<WorldState>()(
           const next = createEmptyWorld(s.world.ownerName, s.world.terrain);
           const rest = { ...worlds };
           delete rest[currentId];
-          const id = rest[next.id] ? uuid() : next.id;
+          // Same id, so saving a reset world replaces the old one instead of adding a second to the account.
+          const id = currentId;
           const world = withRoads({ ...next, id, slug: uniqueWorldSlug(next.slug || next.ownerName, rest) });
           return {
             world,
             worlds: { ...rest, [id]: world },
-            order: order.map((x) => (x === currentId ? id : x)),
-            homeId: homeId === currentId ? id : homeId,
-            currentId: id,
+            order,
             epoch: epoch + 1,
             // Resetting home starts over from the choice screen.
             started: currentId === homeId ? false : started,
@@ -673,6 +695,20 @@ export const useWorldStore = create<WorldState>()(
         const w = get().worlds[id];
         if (!w || id === get().currentId) return;
         set({ currentId: id, world: w });
+      },
+
+      receiveWorld: (incoming) => {
+        const { worlds, order, homeId, currentId } = get();
+        if (incoming.id === homeId) return;
+        // An address belongs to one published world, so this replaces any older copy under the same one.
+        const old = order.find((id) => id === incoming.id || (id !== homeId && worlds[id]?.slug === incoming.slug));
+        const rest = { ...worlds };
+        if (old) delete rest[old];
+        set({
+          worlds: { ...rest, [incoming.id]: incoming },
+          order: old ? order.map((id) => (id === old ? incoming.id : id)) : [...order, incoming.id],
+          ...(old && old === currentId ? { currentId: incoming.id, world: incoming } : {}),
+        });
       },
 
       setHomeTerrain: (terrain) => {
@@ -776,11 +812,9 @@ export const useWorldStore = create<WorldState>()(
         removeItem: (name) => localStorage.removeItem(name),
       })),
       partialize: (s) => ({ version: s.version, worlds: s.worlds, order: s.order, homeId: s.homeId, started: s.started }),
-      onRehydrateStorage: () => (state, error) => {
+      onRehydrateStorage: () => (_state, error) => {
         if (error) {
           console.error("[persist] Failed to rehydrate state:", error);
-        } else if (state) {
-          console.log("[persist] State rehydrated, worlds:", Object.keys(state.worlds ?? {}));
         }
       },
       migrate: (persisted, fromVersion) => {
@@ -845,8 +879,15 @@ export const useWorldStore = create<WorldState>()(
   ),
 );
 
-export const getWorldBySlug = (worlds: Record<string, World>, slug: string): World | undefined =>
-  Object.values(worlds).find((w) => w.slug === slug);
+/**
+ * The world at an address. Until you've set up your own world, yours is only a placeholder ("gus"),
+ * so it must not answer for a real one with the same address.
+ */
+export const getWorldBySlug = (book: Pick<WorldBook, "worlds" | "homeId" | "started">, slug: string): World | undefined => {
+  const home = book.worlds[book.homeId];
+  if (book.started && home?.slug === slug) return home;
+  return Object.values(book.worlds).find((w) => w.id !== book.homeId && w.slug === slug);
+};
 
 export const getBuildingBySlug = (world: World, slug: string): Building | undefined =>
   world.buildings.find((b) => b.slug === slug);

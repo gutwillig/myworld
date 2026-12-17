@@ -17,7 +17,8 @@ export default function FlatBuildingPage() {
   const { world: worldSlug = "", building: slug = "" } = useParams();
   const worlds = useWorldStore((s) => s.worlds);
   const homeId = useWorldStore((s) => s.homeId);
-  const world = getWorldBySlug(worlds, worldSlug) ?? worlds[homeId];
+  const started = useWorldStore((s) => s.started);
+  const world = getWorldBySlug({ worlds, homeId, started }, worldSlug) ?? worlds[homeId];
   const building = getBuildingBySlug(world, slug);
   const back = worldPath(world, homeId);
   const owner = world.id === homeId ? "My" : `${world.ownerName}’s`;

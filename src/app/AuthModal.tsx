@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Mail, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { useWorldStore } from "@/store/world";
 import styles from "./auth.module.css";
 
 type AuthModalProps = {
@@ -10,6 +12,7 @@ type AuthModalProps = {
   prompt?: string;
 };
 
+/** Rendered on the body: inside the header it would stack underneath the build bar. */
 export function AuthModal({ open, onClose, prompt }: AuthModalProps) {
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -17,6 +20,7 @@ export function AuthModal({ open, onClose, prompt }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const { sendMagicLink } = useAuth();
+  const started = useWorldStore((s) => s.started);
 
   if (!open) return null;
 
@@ -36,7 +40,7 @@ export function AuthModal({ open, onClose, prompt }: AuthModalProps) {
   };
 
   if (sent) {
-    return (
+    return createPortal(
       <div className={styles.overlay} onClick={onClose}>
         <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
@@ -49,16 +53,22 @@ export function AuthModal({ open, onClose, prompt }: AuthModalProps) {
             <p className={styles.prompt}>
               We sent a magic link to <strong>{email}</strong>. Click the link to sign in.
             </p>
+            {started && (
+              <p className={styles.prompt}>
+                Open it <strong>in this browser</strong>, where your world is, so we can save it.
+              </p>
+            )}
             <button type="button" className={styles.submitAlt} onClick={onClose}>
               Got it
             </button>
           </div>
         </div>
-      </div>
+      </div>,
+      document.body,
     );
   }
 
-  return (
+  return createPortal(
     <div className={styles.overlay} onClick={onClose}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
@@ -103,6 +113,7 @@ export function AuthModal({ open, onClose, prompt }: AuthModalProps) {
           </p>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

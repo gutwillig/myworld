@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { openedFromDraft, useAuth } from "@/lib/auth";
+import { syncHome, useCloud } from "@/lib/cloud";
 import { useWorldStore } from "@/store/world";
 import type { Terrain } from "@/store/types";
 import { Brand } from "./Brand";
@@ -50,13 +52,53 @@ const CHOICES: { terrain: Terrain; name: string; blurb: string; art: () => React
 ];
 
 /**
- * First-run screen: enter your name, then pick the town your world becomes.
+ * First-run screen. Someone signed in may already have a world, so that's looked up before
+ * asking them to make one: answering these questions again would overwrite it.
  */
 export function WorldChoice() {
+  const { user, loading } = useAuth();
+  const status = useCloud((s) => s.status);
+  const [startFresh, setStartFresh] = useState(!openedFromDraft);
+
+  if (loading || (user && (status === "idle" || status === "checking"))) return <Notice title="Finding your world…" />;
+  if (user && status === "error")
+    return (
+      <Notice title="We couldn't reach your world" action="Try again" onAction={() => syncHome(user.id)}>
+        Nothing is lost. Check your connection and give it another go.
+      </Notice>
+    );
+  if (user && !startFresh)
+    return (
+      <Notice title="You're signed in" action="Start a new world here" onAction={() => setStartFresh(true)}>
+        The world you built is still in the browser where you made it. Go back there and sign in to save it, and it&rsquo;ll show up
+        here too.
+      </Notice>
+    );
+  return <NewWorld suggestedName={user?.user_metadata?.display_name ?? ""} />;
+}
+
+function Notice({ title, children, action, onAction }: { title: string; children?: React.ReactNode; action?: string; onAction?: () => void }) {
+  return (
+    <div className={styles.root} role="status">
+      <div className={styles.head}>
+        <h1 className={styles.title}>{title}</h1>
+        {children && <p className={styles.sub}>{children}</p>}
+      </div>
+      {action && (
+        <button type="button" className={styles.nameButton} onClick={onAction}>
+          {action}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Enter your name, then pick the town your world becomes. */
+function NewWorld({ suggestedName }: { suggestedName: string }) {
   const chooseHome = useWorldStore((s) => s.chooseHome);
   const setOwnerName = useWorldStore((s) => s.setOwnerName);
   const [step, setStep] = useState<"name" | "terrain">("name");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(suggestedName);
   const [leaving, setLeaving] = useState<Terrain | null>(null);
 
   const handleNameSubmit = (e: React.FormEvent) => {
