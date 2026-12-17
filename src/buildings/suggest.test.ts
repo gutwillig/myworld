@@ -5,6 +5,7 @@ describe("suggest", () => {
   it.each([
     ["Fullsend", "office"],
     ["golf league", "clubhouse"],
+    ["Baseball bats", "batting"],
     ["Jake's film", "theater"],
     ["Stoked Capital", "exchange"],
     ["side project app", "workshop"],

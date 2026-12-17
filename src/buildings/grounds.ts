@@ -267,6 +267,7 @@ const BY_TYPE: Record<BuildingType, string[]> = {
   studio: ["none", "patio", "yard", "garden", "plaza", "grove"],
   workshop: ["none", "yard", "garden", "parking", "grove"],
   clubhouse: ["putting", "range", "fairway", "pond", "garden", "grove", "none"],
+  batting: ["none", "patio", "garden", "parking", "grove"],
   theater: ["none", "carpet", "parking", "plaza", "fountain", "garden"],
   exchange: ["none", "fountain", "plaza", "garden", "parking"],
   tower: ["none", "plaza", "fountain", "parking", "grove"],

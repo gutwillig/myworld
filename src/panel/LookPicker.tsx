@@ -4,6 +4,7 @@ import { BuildingIcon } from "@/buildings/BuildingIcon";
 import { defaultGrounds, groundsFor } from "@/buildings/grounds";
 import { ACCENTS, buildingAccent } from "@/buildings/kit";
 import { STYLES, styleOf } from "@/buildings/styles";
+import { isGig } from "@/grid/plaza";
 import type { Building } from "@/store/types";
 import styles from "./panel.module.css";
 
@@ -50,35 +51,40 @@ export const LookPicker = memo(function LookPicker({ building, onStyle, onGround
         </>
       )}
 
-      <h3 className={styles.sectionTitle}>Grounds</h3>
-      <div className={styles.tiles} role="radiogroup" aria-label="Grounds">
-        {groundsFor(building.type).map((g) => (
-          <button
-            key={g.id}
-            type="button"
-            role="radio"
-            aria-checked={g.id === grounds}
-            className={`${styles.tile} ${g.id === grounds ? styles.tileOn : ""}`}
-            onClick={() => g.id !== grounds && onGrounds(g.id)}
-          >
-            <BuildingIcon
-              type={building.type}
-              style={style}
-              grounds={g.id}
-              accent={accent}
-              faded={faded}
-              size={72}
-              className={styles.tileArt}
-            />
-            <span className={styles.tileLabel}>{g.label}</span>
-            {g.id === grounds && (
-              <span className={styles.tileCheck} aria-hidden>
-                <Check size={12} strokeWidth={3} />
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      {/* The main gig stands on its plaza, so it has no grounds of its own. */}
+      {!isGig(building) && (
+        <>
+          <h3 className={styles.sectionTitle}>Grounds</h3>
+          <div className={styles.tiles} role="radiogroup" aria-label="Grounds">
+            {groundsFor(building.type).map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                role="radio"
+                aria-checked={g.id === grounds}
+                className={`${styles.tile} ${g.id === grounds ? styles.tileOn : ""}`}
+                onClick={() => g.id !== grounds && onGrounds(g.id)}
+              >
+                <BuildingIcon
+                  type={building.type}
+                  style={style}
+                  grounds={g.id}
+                  accent={accent}
+                  faded={faded}
+                  size={72}
+                  className={styles.tileArt}
+                />
+                <span className={styles.tileLabel}>{g.label}</span>
+                {g.id === grounds && (
+                  <span className={styles.tileCheck} aria-hidden>
+                    <Check size={12} strokeWidth={3} />
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       <h3 className={styles.sectionTitle}>Color</h3>
       <div className={styles.swatches} role="radiogroup" aria-label="Accent color">

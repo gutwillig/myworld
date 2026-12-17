@@ -8,9 +8,9 @@ import { typeLabel } from "@/buildings/suggest";
 import type { BuildingType } from "@/store/types";
 import { Brand } from "./Brand";
 
-const TYPES: BuildingType[] = ["house", "office", "studio", "workshop", "clubhouse", "theater", "exchange", "tower", "clinic", "storefront"];
+const TYPES: BuildingType[] = ["house", "office", "studio", "workshop", "clubhouse", "batting", "theater", "exchange", "tower", "clinic", "storefront"];
 
-/** Dev page: all ten building types side by side from the world's camera angle, plus faded Old Town versions. */
+/** Dev page: every building type side by side from the world's camera angle, plus faded Old Town versions. */
 export default function KitPage() {
   const spacing = 2.3;
   const offset = ((TYPES.length - 1) * spacing) / 2;
@@ -18,9 +18,9 @@ export default function KitPage() {
     <div style={{ minHeight: "100%", background: "var(--canvas)", padding: "26px 30px 60px" }}>
       <Brand />
       <h1 style={{ fontFamily: "var(--font-display)", fontSize: 32, fontWeight: 750, margin: "28px 0 4px", letterSpacing: "-0.02em" }}>Building kit</h1>
-      <p style={{ margin: 0, color: "var(--ink-soft)", fontWeight: 500 }}>Ten primitive buildings from the world&rsquo;s fixed camera. Every silhouette should read at a glance.</p>
+      <p style={{ margin: 0, color: "var(--ink-soft)", fontWeight: 500 }}>Primitive buildings from the world&rsquo;s fixed camera. Every silhouette should read at a glance.</p>
       <div style={{ height: 360, marginTop: 20, borderRadius: 28, background: "#e7ead9", overflow: "hidden" }}>
-        <Canvas orthographic shadows camera={{ position: [20, 20 * Math.tan((35 * Math.PI) / 180) * Math.SQRT2, 20], zoom: 52 }}>
+        <Canvas orthographic shadows camera={{ position: [20, 20 * Math.tan((35 * Math.PI) / 180) * Math.SQRT2, 20], zoom: 47 }}>
           <hemisphereLight args={["#D9E9F0", "#D6C29C", 1.9]} />
           <directionalLight position={[-7, 14, 11]} intensity={2.7} color="#FFE6C7" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-14} shadow-camera-right={14} shadow-camera-top={14} shadow-camera-bottom={-14} />
           <mesh rotation-x={-Math.PI / 2} receiveShadow position={[0, -0.01, 0]}>

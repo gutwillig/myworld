@@ -20,7 +20,7 @@ Your worlds are saved in your browser's localStorage. Use Export in the app to k
 - src/store      world data and persistence (no three.js)
 - src/grid       hex math, lots and roads, the archipelago and ferry routes
 - src/world      the 3D scene: islands, buildings, roads, camera, boat and voyage
-- src/buildings  the 10-building kit and keyword suggestions
+- src/buildings  the building kit and keyword suggestions
 - src/loop       the prompt bar (type a name, pick a building)
 - src/panel      the building panel
 - src/app        pages, menus, neighbors

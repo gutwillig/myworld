@@ -1,4 +1,5 @@
 import type { BuildingType } from "@/store/types";
+import { batting } from "./batting";
 import { clinic } from "./clinic";
 import { clubhouse } from "./clubhouse";
 import type { KitBuilder } from "./common";
@@ -17,6 +18,7 @@ export const KIT: Record<BuildingType, KitBuilder> = {
   studio,
   workshop,
   clubhouse,
+  batting,
   theater,
   exchange,
   tower,
@@ -33,6 +35,7 @@ export const DEFAULT_ACCENT: Record<BuildingType, string> = {
   studio: "#4E8F8A",
   workshop: "#D9A441",
   clubhouse: "#E5694F",
+  batting: "#E5694F",
   theater: "#C4573A",
   exchange: "#4E8F8A",
   tower: "#6F8FC9",

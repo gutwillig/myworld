@@ -29,6 +29,7 @@ export const STYLES: Record<BuildingType, StyleDef[]> = {
     { id: "links", label: "Links cottage", build: alt.clubhouseLinks },
     { id: "modern", label: "Modern club", build: alt.clubhouseModern },
   ],
+  batting: [{ id: "cage", label: "Batting cage", build: KIT.batting }],
   theater: [
     { id: "marquee", label: "Marquee", build: KIT.theater },
     { id: "drivein", label: "Drive-in", build: alt.theaterDriveIn },

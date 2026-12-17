@@ -372,7 +372,8 @@ export const PlacedBuilding = memo(function PlacedBuilding({ building, terrain, 
 
   return (
     <group ref={root}>
-      <group ref={groundsRef} scale={scale} visible={!gig && !kid}>
+      {/* The main gig has its plaza instead of grounds. */}
+      <group ref={groundsRef} scale={scale} visible={!gig}>
         <GroundsMesh
           type={building.type}
           grounds={building.grounds}
