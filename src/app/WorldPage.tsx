@@ -178,7 +178,7 @@ export default function WorldPage() {
   useEffect(() => {
     if (tip && (moving || selectedId)) dismissTip();
   }, [tip, moving, selectedId, dismissTip]);
-  const showTip = tip && !touring && world.buildings.length > 0 && !panelOpen && !picking && !travel && !arrived && !moving && !visiting;
+  const showTip = tip && isHome && !touring && world.buildings.length > 0 && !panelOpen && !picking && !travel && !arrived && !moving && !visiting;
 
   const openResident = useCallback(
     (name: string) => {
