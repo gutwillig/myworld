@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, DoorOpe
 import { BuildingIcon } from "@/buildings/BuildingIcon";
 import { buildingAccent } from "@/buildings/kit";
 import { typeLabel } from "@/buildings/suggest";
-import { HUB_FOCUS } from "@/grid/plaza";
+import { HUB_FOCUS, isGig } from "@/grid/plaza";
 import { Reel, Scrapbook, Studio } from "@/showcase/ShowcaseOverlay";
 import { parseVideo, videoOf, ytThumb } from "@/showcase/media";
 import showcase from "@/showcase/showcase.module.css";
@@ -56,6 +56,8 @@ export function MuseumOverlay() {
 
 function Gallery({ leaving }: { leaving: boolean }) {
   const buildings = useWorldStore((s) => s.world.buildings);
+  const ownerName = useWorldStore((s) => s.world.ownerName);
+  const gig = useMemo(() => buildings.find(isGig) ?? null, [buildings]);
   const pieces = useMemo(() => piecesOf(buildings), [buildings]);
   const [at, setAt] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -75,7 +77,8 @@ function Gallery({ leaving }: { leaving: boolean }) {
   const go = useCallback(
     (i: number, smooth = true) => {
       const el = track.current;
-      const n = Math.max(0, Math.min(pieces.length - 1, i));
+      // One slot past the last piece is the closing wall.
+      const n = Math.max(0, Math.min(pieces.length, i));
       const slide = el?.children[n] as HTMLElement | undefined;
       if (!el || !slide) return;
       el.scrollTo({ left: slide.offsetLeft - (el.clientWidth - slide.clientWidth) / 2, behavior: smooth ? "smooth" : "auto" });
@@ -190,7 +193,7 @@ function Gallery({ leaving }: { leaving: boolean }) {
   // The last piece was moved out of the museum while inside.
   useEffect(() => {
     if (!pieces.length) leave();
-    else if (at >= pieces.length) setAt(pieces.length - 1);
+    else if (at > pieces.length) setAt(pieces.length);
   }, [pieces.length, at, leave]);
 
   return (
@@ -211,11 +214,12 @@ function Gallery({ leaving }: { leaving: boolean }) {
       <div className={styles.floor} aria-hidden>
         <span className={styles.floorPlane} />
       </div>
+      <Visitors />
       <div className={styles.vignette} aria-hidden />
 
       <header className={styles.head} style={stage !== "open" ? { zIndex: 6 } : undefined}>
         <div className={styles.title} style={stage !== "open" ? { visibility: "hidden" } : undefined}>
-          <span className={styles.eyebrow}>Museum</span>
+          <span className={styles.eyebrow}>{`${ownerName}\u2019s museum`}</span>
           <h2 className={styles.name}>Past work</h2>
         </div>
         <button type="button" className={styles.exit} onClick={leave}>
@@ -234,9 +238,22 @@ function Gallery({ leaving }: { leaving: boolean }) {
         {pieces.map((b, i) => (
           <Piece key={b.id} b={b} n={i} on={i === at} onOpen={() => (i === at ? setOpenId(b.id) : go(i))} />
         ))}
+        <EndWall
+          on={at === pieces.length}
+          ownerName={ownerName}
+          gig={gig}
+          onTown={leave}
+          onGig={() => {
+            if (!gig) return;
+            leave();
+            // The museum hands the camera back first, then it flies to the plaza.
+            window.setTimeout(() => useFx.getState().setPlaza(gig.id), 460);
+          }}
+          onBack={() => go(pieces.length - 1)}
+        />
       </div>
 
-      {!open && stage === "open" && pieces.length > 1 && (
+      {!open && stage === "open" && (
         <nav className={styles.nav} aria-label="Move along the wall">
           <button type="button" className={styles.arrow} onClick={() => go(at - 1)} disabled={at === 0} aria-label="Previous piece">
             <ChevronLeft size={22} strokeWidth={2.4} />
@@ -247,13 +264,13 @@ function Gallery({ leaving }: { leaving: boolean }) {
                 <span key={p.id} className={`${styles.dot} ${i === at ? styles.dotOn : ""}`} />
               ))}
             </span>
-            <span className={styles.count} aria-live="polite">{`${at + 1} of ${pieces.length}`}</span>
+            <span className={styles.count} aria-live="polite">{at < pieces.length ? `${at + 1} of ${pieces.length}` : "The end"}</span>
           </div>
           <button
             type="button"
             className={styles.arrow}
             onClick={() => go(at + 1)}
-            disabled={at === pieces.length - 1}
+            disabled={at === pieces.length}
             aria-label="Next piece"
           >
             <ChevronRight size={22} strokeWidth={2.4} />
@@ -268,7 +285,7 @@ function Gallery({ leaving }: { leaving: boolean }) {
           <span className={`${styles.door} ${styles.doorL}`} aria-hidden />
           <span className={`${styles.door} ${styles.doorR}`} aria-hidden />
           <div className={styles.foyer}>
-            <span className={styles.eyebrow}>Museum</span>
+            <span className={styles.eyebrow}>{`${ownerName}\u2019s museum`}</span>
             <h2 className={styles.foyerTitle}>Past work</h2>
             <p className={styles.foyerLine}>
               {pieces.length === 1 ? "1 project on the wall" : `${pieces.length} projects on the wall`}
@@ -298,7 +315,9 @@ function Piece({ b, n, on, onOpen }: { b: Building; n: number; on: boolean; onOp
   const accent = buildingAccent(b);
   return (
     <section className={`${styles.slide} ${on ? styles.slideOn : ""}`} style={{ ["--i" as string]: Math.min(n, 4) }}>
-      <span className={styles.lamp} aria-hidden />
+      <span className={styles.lamp} aria-hidden>
+        <span className={styles.motes} />
+      </span>
       <button type="button" className={styles.frame} onClick={onOpen} aria-label={on ? `Look closer at ${b.name}` : b.name}>
         <span className={styles.glass} aria-hidden />
         <span className={styles.mat}>
@@ -327,6 +346,7 @@ function Piece({ b, n, on, onOpen }: { b: Building; n: number; on: boolean; onOp
           )}
         </span>
       </button>
+      <div className={styles.base}>
       <div className={styles.placard}>
         <span className={styles.placardTop}>
           <span className={styles.placardType}>{typeLabel(b.type)}</span>
@@ -337,6 +357,15 @@ function Piece({ b, n, on, onOpen }: { b: Building; n: number; on: boolean; onOp
         <button type="button" className={styles.closer} onClick={onOpen} tabIndex={on ? 0 : -1}>
           Look closer <ArrowUpRight size={13} strokeWidth={2.4} aria-hidden />
         </button>
+      </div>
+      {/* The building itself, from the town, as a sculpture on a plinth. */}
+      <span className={styles.plinth} aria-hidden>
+        <span className={styles.model}>
+          <BuildingIcon type={b.type} style={b.style} accent={accent} size={150} alt="" />
+        </span>
+        <span className={styles.plinthTop} />
+        <span className={styles.plinthBody} />
+      </span>
       </div>
     </section>
   );
@@ -396,6 +425,56 @@ function CloseUp({ b, onBack }: { b: Building; onBack: () => void }) {
           </div>
         )}
       </article>
+    </div>
+  );
+}
+
+/** The end of the wall: a send-off, back to town or on to what they do now. */
+function EndWall({
+  on,
+  ownerName,
+  gig,
+  onTown,
+  onGig,
+  onBack,
+}: {
+  on: boolean;
+  ownerName: string;
+  gig: Building | null;
+  onTown: () => void;
+  onGig: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <section className={`${styles.slide} ${styles.endSlide} ${on ? styles.slideOn : ""}`} aria-label="End of the collection">
+      <div className={styles.endWall} onClick={on ? undefined : onBack}>
+        <span className={styles.eyebrow}>End of the collection</span>
+        <h3 className={styles.endTitle}>{gig ? `That was then.` : `Thanks for visiting.`}</h3>
+        <p className={styles.endLine}>
+          {gig ? `These days ${ownerName} is busy with ${gig.name}.` : `That\u2019s everything ${ownerName} has hung on the wall so far.`}
+        </p>
+        <div className={styles.endActions}>
+          {gig && (
+            <button type="button" className={styles.enter} onClick={onGig} tabIndex={on ? 0 : -1}>
+              {`See ${gig.name}`} <ArrowRight size={17} strokeWidth={2.4} aria-hidden />
+            </button>
+          )}
+          <button type="button" className={styles.endTown} onClick={onTown} tabIndex={on ? 0 : -1}>
+            <DoorOpen size={16} strokeWidth={2.2} aria-hidden /> Back to town
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** A few other visitors drifting through the gallery, so the room doesn't feel empty. */
+function Visitors() {
+  return (
+    <div className={styles.visitors} aria-hidden>
+      <span className={`${styles.visitor} ${styles.v1}`} />
+      <span className={`${styles.visitor} ${styles.v2}`} />
+      <span className={`${styles.visitor} ${styles.v3}`} />
     </div>
   );
 }
