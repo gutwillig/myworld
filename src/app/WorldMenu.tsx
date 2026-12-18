@@ -57,17 +57,17 @@ export function WorldMenu() {
   return (
     <>
       <nav className={styles.menu} aria-label="World actions">
-        <button type="button" className={styles.menuBtn} onClick={onSync} disabled={syncing}>
+        <button type="button" className={styles.menuBtn} onClick={onSync} disabled={syncing} aria-label="Sync">
           <CloudUpload size={16} strokeWidth={2.2} aria-hidden />
-          {syncing ? "Syncing..." : "Sync"}
+          <span className={styles.menuLabel}>{syncing ? "Syncing..." : "Sync"}</span>
         </button>
-        <button type="button" className={styles.menuBtn} onClick={onShare}>
+        <button type="button" className={styles.menuBtn} onClick={onShare} aria-label="Share">
           <Link size={16} strokeWidth={2.2} aria-hidden />
-          Share
+          <span className={styles.menuLabel}>Share</span>
         </button>
-        <button type="button" className={styles.menuBtn} onClick={() => setConfirmReset(true)}>
+        <button type="button" className={styles.menuBtn} onClick={() => setConfirmReset(true)} aria-label="Reset">
           <RotateCcw size={16} strokeWidth={2.1} aria-hidden />
-          Reset
+          <span className={styles.menuLabel}>Reset</span>
         </button>
       </nav>
       <AlertDialog open={confirmReset} onOpenChange={setConfirmReset}>

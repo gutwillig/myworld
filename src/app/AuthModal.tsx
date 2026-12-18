@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Mail, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -21,6 +21,15 @@ export function AuthModal({ open, onClose, prompt }: AuthModalProps) {
   const [sent, setSent] = useState(false);
   const { sendMagicLink } = useAuth();
   const started = useWorldStore((s) => s.started);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 

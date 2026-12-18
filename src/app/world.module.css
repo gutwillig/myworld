@@ -219,3 +219,60 @@
     flex-shrink: 0;
   }
 }
+
+/* Phones: everything on one row, centred on the buttons. During the tour only the brand stays. */
+@media (max-width: 767px) {
+  .top {
+    align-items: center;
+    gap: 8px;
+    padding: 14px 12px;
+  }
+
+  .topLeft {
+    align-items: center;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .topRight {
+    flex-shrink: 0;
+  }
+
+  .topTouring .topRight {
+    display: none;
+  }
+}
+
+/* Phones, your own world: the name and your account on top, every other control on a row below. */
+@media (max-width: 767px) {
+  .topOwner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    column-gap: 6px;
+  }
+
+  .topOwner .topLeft,
+  .topOwner .topRight {
+    display: contents;
+  }
+
+  .topOwner .topLeft > *,
+  .topOwner .topRight > * {
+    order: 3;
+  }
+
+  .topOwner .topLeft > :first-child {
+    order: 0;
+    flex: 1 1 0;
+  }
+
+  .topOwner [data-account] {
+    order: 1;
+  }
+
+  .topOwner::after {
+    content: "";
+    order: 2;
+    flex-basis: 100%;
+  }
+}

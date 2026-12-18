@@ -94,3 +94,31 @@
 .dialogAction:hover {
   background: var(--coral-deep);
 }
+
+/* Phones: one line, shrinking before anything else does, with an ellipsis for long names. */
+@media (max-width: 767px) {
+  .brand {
+    padding: 4px 2px;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .worldTitle {
+    font-size: 22px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 767px) {
+  .menuLabel {
+    display: none;
+  }
+
+  .menuBtn {
+    padding: 0 10px;
+  }
+}

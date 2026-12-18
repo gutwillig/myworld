@@ -78,3 +78,20 @@ describe("one-off building types", () => {
     });
   }
 });
+
+describe("every building with every grounds", { timeout: 30000 }, () => {
+  const ctx = makeCtx("#E5694F", false);
+  for (const type of Object.keys(STYLES) as (keyof typeof STYLES)[]) {
+    if (type === "clubhouse") continue;
+    for (const style of STYLES[type]) {
+      for (const g of groundsFor(type)) {
+        if (g.id === "none") continue;
+        it(`${type} ${style.label} + ${g.label} has no flickering layers`, () => {
+          const root = new THREE.Group();
+          root.add(style.build(ctx).group, g.build(ctx, PREVIEW_FACING));
+          expect(flickers(root)).toEqual([]);
+        });
+      }
+    }
+  }
+});

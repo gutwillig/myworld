@@ -415,3 +415,34 @@
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+.headerBtn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Phones: the tour button is just the compass, so the header fits on one line. */
+@media (max-width: 767px) {
+  .headerBtn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .headerBtnLabel {
+    display: none;
+  }
+}
+
+/* Phones: the current section gets room for its full name; the others shrink. */
+@media (max-width: 767px) {
+  .segLabel {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  .segOn {
+    flex: 1.9;
+  }
+}

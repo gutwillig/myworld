@@ -38,7 +38,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.625rem 1rem;
-  background: var(--accent, #d4785e);
+  background: var(--coral);
   color: white;
   border: none;
   border-radius: 16px;

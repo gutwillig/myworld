@@ -244,6 +244,9 @@ export function Plane() {
   const trail = useRef<{ x: number; z: number; born: number }[]>([]);
   const lastDrop = useRef<number>(0);
   const routeCache = useRef<{ key: string; route: Route } | null>(null);
+  /** Where the fly-in last drew the plane, so a skipped landing glides to the dock instead of jumping. */
+  const lastFlight = useRef<{ x: number; y: number; z: number } | null>(null);
+  const settle = useRef<{ x: number; y: number; z: number; start: number } | null>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   useFrame(({ clock }, delta) => {
@@ -287,6 +290,7 @@ export function Plane() {
       onWater = a.onWater;
       // The chase camera sits right behind the plane, so keep the nose exactly on course up high.
       if (arrivalFrame(arrival, now).p < FLY.thirdPerson) yaw.current = a.yaw;
+      lastFlight.current = { x, y, z };
     } else {
       const here = worlds[currentId];
       const home = seaOffset(order.indexOf(currentId));
@@ -296,6 +300,21 @@ export function Plane() {
       onWater = terrainProfile(here?.terrain ?? "beach").shore;
       y = restY(here?.terrain) + (onWater ? Math.sin(time * 2.1) * 0.025 : 0);
       targetYaw = headingToYaw(COAST.x, COAST.z);
+      if (lastFlight.current) {
+        // Skipped from far out at sea: just be at the dock; from close in: glide the last stretch.
+        const near = Math.hypot(lastFlight.current.x - x, lastFlight.current.z - z) < 25;
+        settle.current = near ? { ...lastFlight.current, start: now } : null;
+        lastFlight.current = null;
+      }
+      const st = settle.current;
+      if (st) {
+        const k = smooth(0, 1, (now - st.start) / 900);
+        x = THREE.MathUtils.lerp(st.x, x, k);
+        y = THREE.MathUtils.lerp(st.y, y, k);
+        z = THREE.MathUtils.lerp(st.z, z, k);
+        moving = k < 1;
+        if (k >= 1) settle.current = null;
+      }
     }
     // Shortest-path turn so arrival swings the nose back out toward the open side.
     let d = targetYaw - yaw.current;

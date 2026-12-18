@@ -11,7 +11,7 @@
 }
 
 .modal {
-  background: var(--sand, #fbfbf4);
+  background: #fbfbf4;
   border-radius: 24px;
   padding: 2rem;
   width: 100%;
@@ -84,7 +84,7 @@
 
 .field input:focus {
   outline: none;
-  border-color: var(--accent, #d4785e);
+  border-color: var(--coral);
   box-shadow: 0 0 0 3px rgba(212, 120, 94, 0.15);
 }
 
@@ -98,7 +98,7 @@
 }
 
 .submit {
-  background: var(--accent, #d4785e);
+  background: var(--coral);
   color: white;
   border: none;
   padding: 0.875rem 1.5rem;
@@ -172,7 +172,7 @@
 .switch button {
   background: none;
   border: none;
-  color: var(--accent, #d4785e);
+  color: var(--coral);
   font-weight: 600;
   cursor: pointer;
   font-size: inherit;
@@ -209,8 +209,8 @@
 
 .submitAlt {
   background: transparent;
-  color: var(--accent, #d4785e);
-  border: 1px solid var(--accent, #d4785e);
+  color: var(--coral);
+  border: 1px solid var(--coral);
   padding: 0.75rem 1.5rem;
   border-radius: 12px;
   font-size: 1rem;
@@ -253,7 +253,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--accent, #d4785e);
+  background: var(--coral);
   color: white;
   display: flex;
   align-items: center;
@@ -317,4 +317,36 @@
   background: var(--coral-deep, #c9503a);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(229, 105, 79, 0.35);
+}
+
+.signInButton {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.signInShort {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .signInButton {
+    height: 40px;
+    padding: 0 14px 0 12px;
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  .signInLong {
+    display: none;
+  }
+
+  .signInShort {
+    display: inline;
+  }
+}
+
+@media (max-width: 767px) {
+  .userName {
+    display: none;
+  }
 }

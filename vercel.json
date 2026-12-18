@@ -1,5 +1,25 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/" }
+    {
+      "source": "/w/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(bot|facebookexternalhit|facebot|slack|twitter|discord|whatsapp|telegram|linkedin|skype|embedly|pinterest|redditbot|applebot|iframely|vkshare|preview).*"
+        }
+      ],
+      "destination": "/api/world-preview?slug=:slug"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/keepalive",
+      "schedule": "0 15 * * *"
+    }
   ]
 }

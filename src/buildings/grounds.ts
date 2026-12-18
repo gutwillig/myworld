@@ -160,8 +160,8 @@ const fountain: GroundsDef["build"] = (ctx, { face }) =>
   along(
     group(
       patch(ctx, C.stone, 0.38, [0.9, -0.02, 0], 1, 1, 0.065),
-      cyl(ctx, C.trim, 0.25, 0.26, 0.09, 12, [0.9, 0.02, 0]),
-      patch(ctx, WATER, 0.21, [0.9, 0.06, 0], 1, 1, 0.05),
+      cyl(ctx, C.trim, 0.25, 0.26, 0.105, 12, [0.9, 0.02, 0]),
+      patch(ctx, WATER, 0.21, [0.9, 0.045, 0], 1, 1, 0.05),
       cyl(ctx, C.trim, 0.03, 0.04, 0.2, 6, [0.9, 0.08, 0]),
       cyl(ctx, C.trim, 0.09, 0.05, 0.04, 10, [0.9, 0.27, 0]),
       blob(ctx, "#D7EEF2", 0.06, [0.9, 0.36, 0], 1.2),
@@ -216,8 +216,9 @@ const yard: GroundsDef["build"] = (ctx, { face }) => {
 };
 
 const ambulance: GroundsDef["build"] = (ctx, { face }) => {
-  const g = group(box(ctx, "#8E918C", [0.46, 0.06, 0.5], [0.94, -0.02, 0]));
-  g.add(box(ctx, C.trim, [0.3, 0.012, 0.04], [0.94, 0.04, -0.22]));
+  // The bay sits just above the lot pad (top 0.05) and its stripe clearly above that, so neither flickers.
+  const g = group(box(ctx, "#8E918C", [0.46, 0.08, 0.5], [0.94, -0.02, 0]));
+  g.add(box(ctx, C.trim, [0.3, 0.012, 0.04], [0.94, 0.06, -0.22]));
   const van = group(
     box(ctx, "#F7F5EF", [0.32, 0.15, 0.16], [0, 0.04, 0]),
     box(ctx, ctx.accent, [0.33, 0.03, 0.165], [0, 0.11, 0]),
@@ -225,7 +226,7 @@ const ambulance: GroundsDef["build"] = (ctx, { face }) => {
     box(ctx, "#6F8FC9", [0.05, 0.03, 0.05], [0.06, 0.19, 0], { emissive: true }),
     box(ctx, C.dark, [0.28, 0.03, 0.17], [0, 0.03, 0]),
   );
-  van.position.set(0.94, 0.0, 0.06);
+  van.position.set(0.94, 0.02, 0.06);
   g.add(van);
   return along(g, face);
 };
@@ -257,8 +258,9 @@ const garden: GroundsDef["build"] = (ctx, { face, gap }) => {
 };
 
 const plaza: GroundsDef["build"] = (ctx, { face, gap }) => {
-  const g = group(patch(ctx, "#E4DCCB", 1.18, [0, -0.03, 0], 1, 1, 0.07, 18));
-  g.add(patch(ctx, C.stone, 1.0, [0, -0.025, 0], 1, 1, 0.07, 18));
+  // Stepped well clear of each other and of the lot pad (top 0.05) so the layers never flicker.
+  const g = group(patch(ctx, "#E4DCCB", 1.18, [0, -0.045, 0], 1, 1, 0.07, 18));
+  g.add(patch(ctx, C.stone, 1.0, [0, -0.035, 0], 1, 1, 0.07, 18));
   for (const d of [-0.55, 0.55]) {
     const a = face + d;
     if (angDist(a, gap) < 0.6) continue;

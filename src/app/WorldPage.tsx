@@ -18,6 +18,7 @@ import { VisitPreview } from "@/visit/VisitPreview";
 import { useFx } from "@/world/fx";
 import { setLabelHost } from "@/world/SceneLabel";
 import { FlyInOverlay } from "@/flyin/FlyInOverlay";
+import { useIsAuthenticated } from "@/lib/auth";
 import { useWorldSync } from "@/lib/useWorldSync";
 import { loadWorldBySlug } from "@/lib/worldSync";
 import { useIsMobile } from "@/lib/useIsMobile";
@@ -52,6 +53,7 @@ function shouldFlyIn(slug: string): boolean {
 
 /** The world route: full-bleed scene, brand, corner menu, prompt dock and the building panel. */
 export default function WorldPage() {
+  const { isAuthenticated } = useIsAuthenticated();
   // Sync authenticated user's world to Supabase
   useWorldSync();
 
@@ -310,7 +312,7 @@ export default function WorldPage() {
       <div className={`${plazaStyles.vignette} ${plazaGig ? plazaStyles.on : ""}`} aria-hidden />
       <div className={styles.signLayer} ref={setLabelHost} aria-live="off" />
 
-      <header className={styles.top}>
+      <header className={`${styles.top} ${touring ? styles.topTouring : ""} ${isHome ? styles.topOwner : ""}`}>
         <div className={styles.topLeft}>
           <Brand />
           {isMobile && <BuildingList />}
@@ -319,14 +321,15 @@ export default function WorldPage() {
         <div className={styles.topRight}>
           {world.buildings.length > 0 && !travel && <TourButton onClick={() => setTourRun((n) => n + 1)} />}
           {isHome && <KeepsakesMenu />}
-          {/* Hide navigation menus on mobile when visiting someone else's world */}
-          {(!isMobile || isHome) && <NeighborsMenu />}
-          {(!isMobile || isHome) && <WorldMenu />}
-          <UserMenu />
+          {/* Visitors get the world, not its owner's tools. Signed-in visitors on desktop can still fly to neighbors. */}
+          {(isHome || (isAuthenticated && !isMobile)) && <NeighborsMenu />}
+          {isHome && <WorldMenu />}
+          {/* The tour has the stage; "Create my own" waits until it ends. */}
+          {!touring && <UserMenu />}
         </div>
       </header>
 
-      {plazaGig && (
+      {plazaGig && !touring && !isMobile && (
         <div className={plazaStyles.bar} key={plazaId}>
           <span className={plazaStyles.eyebrow}>{plazaGig.eyebrow}</span>
           <strong>{plazaGig.title}</strong>
@@ -335,7 +338,8 @@ export default function WorldPage() {
         </div>
       )}
 
-      {!isHome && !travel && (
+      {/* Only someone signed in has a home to fly back to; for everyone else the brand already names the world. */}
+      {!isHome && !travel && !arriving && isAuthenticated && worlds[homeId] && (
         <div className={neighbors.visiting} key={currentId}>
           <span>
             Visiting <strong>{world.ownerName}&rsquo;s world</strong>
@@ -409,7 +413,10 @@ export default function WorldPage() {
       )}
 
       {/* Hide prompt bar when visiting someone else's world */}
-      <PromptBar hidden={touring || panelOpen || !!travel || !!arrived || !!moving || visiting || !isHome} onPickingChange={setPicking} />
+      <PromptBar
+        hidden={touring || panelOpen || !!travel || !!arrived || !!moving || visiting || !isHome || (!!worldSlug && targetId !== homeId)}
+        onPickingChange={setPicking}
+      />
 
       {building && showPanel && (
         <div className={`${styles.panelSlot} ${closing ? styles.panelOut : styles.panelIn}`} key={building.id}>

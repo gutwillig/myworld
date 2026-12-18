@@ -71,7 +71,7 @@ export function NeighborsMenu() {
               </span>
             ))}
           </span>
-          Neighbors
+          <span className={styles.triggerLabel}>Neighbors</span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={10} className={styles.panel}>

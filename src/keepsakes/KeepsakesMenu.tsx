@@ -63,7 +63,7 @@ export function KeepsakesMenu() {
       <PopoverTrigger asChild>
         <button type="button" className={styles.trigger} disabled={traveling} aria-label="Make it yours">
           <Sparkles size={17} strokeWidth={2.1} aria-hidden />
-          Make it yours
+          <span className={styles.triggerLabel}>Make it yours</span>
           {chosen.length > 0 && <span className={styles.count}>{chosen.length}</span>}
         </button>
       </PopoverTrigger>

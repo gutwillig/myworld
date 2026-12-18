@@ -393,8 +393,8 @@ export function Tour({ restart, onActiveChange, hold = false }: Props) {
 /** Small header button that (re)starts the tour. */
 export function TourButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className={styles.headerBtn} onClick={onClick}>
-      <Compass size={17} strokeWidth={2.2} aria-hidden /> Tour
+    <button type="button" className={styles.headerBtn} onClick={onClick} aria-label="Take the tour">
+      <Compass size={17} strokeWidth={2.2} aria-hidden /> <span className={styles.headerBtnLabel}>Tour</span>
     </button>
   );
 }

@@ -443,6 +443,8 @@ export const TownCenter = memo(function TownCenter({ world, isHome, isCurrent, i
   const [hover, setHover] = useState(false);
   const [pitchOpen, setPitchOpen] = useState(false);
   const pitch = world.pitch?.trim() ?? "";
+  /** The tour spotlights one building at a time; the town sign steps aside so the callout reads. */
+  const spotlit = useFx((s) => !!s.tourId);
 
   // Visitors open the pitch from the town sign; a blue dot marks one they haven't read yet.
   const [seen, setSeen] = useState(() => pitchSeen(world.id, pitch));
@@ -503,7 +505,7 @@ export const TownCenter = memo(function TownCenter({ world, isHome, isCurrent, i
           <CenterEditor world={world} onClose={() => setEditing(false)} />
         </SceneLabel>
       )}
-      <SceneLabel position={[0, top + 0.18, 0]} zIndex={pitchOpen ? 34 : 20} interactive={pitchOpen || (visitorPitch && interactive)}>
+      {(!spotlit || pitchOpen) && <SceneLabel position={[0, top + 0.18, 0]} zIndex={pitchOpen ? 34 : 20} interactive={pitchOpen || (visitorPitch && interactive)}>
         <div className={styles.centerStack}>
           {pitchOpen && !editing && <PitchBubble name={world.ownerName} pitch={pitch} onClose={() => setPitchOpen(false)} />}
           {visitorPitch ? (
@@ -527,7 +529,7 @@ export const TownCenter = memo(function TownCenter({ world, isHome, isCurrent, i
             </div>
           )}
         </div>
-      </SceneLabel>
+      </SceneLabel>}
     </group>
   );
 });

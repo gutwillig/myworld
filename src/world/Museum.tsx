@@ -56,6 +56,8 @@ export const Museum = memo(function Museum({
   const ring = useRef<THREE.Mesh>(null);
   const banners = useRef<THREE.Mesh[]>([]);
   const busy = useMuseum((s) => s.phase !== "off");
+  // Out of the way while the tour spotlights another building.
+  const spotlit = useFx((s) => !!s.tourId);
 
   useFrame(({ clock }, dt) => {
     const fx = useFx.getState();
@@ -123,7 +125,7 @@ export const Museum = memo(function Museum({
       </group>
       <mesh geometry={RIM} material={PAVE_RIM} position-y={0.004} />
       <mesh ref={ring} geometry={HOVER} material={hoverMat} position-y={0.006} visible={false} />
-      {!busy && (
+      {!busy && !spotlit && (
         <SceneLabel position={[0, height * MUSEUM_SCALE + 0.32, 0]} zIndex={hovered ? 25 : 20} interactive={interactive}>
           <button
             type="button"

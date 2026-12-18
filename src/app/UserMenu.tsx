@@ -26,9 +26,10 @@ export function UserMenu() {
   if (loading && !user) {
     return (
       <>
-        <button type="button" className={styles.signInButton} onClick={() => setShowAuth(true)}>
+        <button type="button" className={styles.signInButton} onClick={() => setShowAuth(true)} data-account>
           <User size={16} strokeWidth={2.2} />
-          Create my own
+          <span className={styles.signInLong}>Create my own</span>
+          <span className={styles.signInShort}>Make yours</span>
         </button>
         <AuthModal open={showAuth} onClose={() => setShowAuth(false)} />
       </>
@@ -38,9 +39,10 @@ export function UserMenu() {
   if (!user) {
     return (
       <>
-        <button type="button" className={styles.signInButton} onClick={() => setShowAuth(true)}>
+        <button type="button" className={styles.signInButton} onClick={() => setShowAuth(true)} data-account>
           <User size={16} strokeWidth={2.2} />
-          Create my own
+          <span className={styles.signInLong}>Create my own</span>
+          <span className={styles.signInShort}>Make yours</span>
         </button>
         <AuthModal open={showAuth} onClose={() => setShowAuth(false)} />
       </>
@@ -51,14 +53,14 @@ export function UserMenu() {
   const initial = displayName[0]?.toUpperCase() || "?";
 
   return (
-    <div className={styles.userMenu} ref={dropdownRef}>
+    <div className={styles.userMenu} ref={dropdownRef} data-account>
       <button
         type="button"
         className={styles.userButton}
         onClick={() => setShowDropdown(!showDropdown)}
       >
         <span className={styles.avatar}>{initial}</span>
-        {displayName}
+        <span className={styles.userName}>{displayName}</span>
       </button>
 
       {showDropdown && (
