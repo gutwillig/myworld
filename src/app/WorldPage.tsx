@@ -183,7 +183,7 @@ export default function WorldPage() {
       return;
     }
     const res = store.addBuilding({ name: c.name, type: c.type, status: c.status });
-    if (!res.ok) {
+    if ("reason" in res) {
       toast(`Couldn\u2019t find a spot for ${c.name}: ${res.reason}`);
       return;
     }
