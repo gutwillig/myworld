@@ -66,4 +66,13 @@ describe("your own world", () => {
     expect(s().worlds[old]).toBeDefined();
     expect(s().worlds[old].slug).not.toBe(saved.slug);
   });
+
+  it("takes your name even while you're still looking at someone else's", () => {
+    const theirs = createEmptyWorld("Alex");
+    s().receiveWorld(theirs);
+    s().visit(theirs.id);
+    s().setOwnerName("Robin");
+    expect(s().worlds[s().homeId].ownerName).toBe("Robin");
+    expect(s().world.ownerName).toBe("Alex");
+  });
 });

@@ -600,10 +600,12 @@ export const useWorldStore = create<WorldState>()(
       },
 
       setOwnerName: (name) => {
-        const { world } = get();
+        // Always your own world: you may still be flying home from someone else's when you type this.
+        const { worlds, homeId, world } = get();
         const trimmed = name.trim().slice(0, 40);
-        if (!trimmed) return;
-        set(commit({ ...world, ownerName: trimmed, slug: uniqueWorldSlug(trimmed, get().worlds, world.id) }));
+        if (!trimmed || !worlds[homeId]) return;
+        const home = { ...worlds[homeId], ownerName: trimmed, slug: uniqueWorldSlug(trimmed, worlds, homeId) };
+        set({ worlds: { ...worlds, [homeId]: home }, ...(world.id === homeId ? { world: home } : {}) });
       },
 
       setTownCenter: (center) => {

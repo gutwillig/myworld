@@ -6,7 +6,7 @@
   z-index: 60;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: 20px 12px;
 }
 
 .scrim {
