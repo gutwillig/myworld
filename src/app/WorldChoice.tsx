@@ -4,6 +4,7 @@ import { syncHome, useCloud } from "@/lib/cloud";
 import { useWorldStore } from "@/store/world";
 import type { Terrain } from "@/store/types";
 import { ArrowRight, Building2, Plane, Landmark } from "lucide-react";
+import { track } from "@/analytics/track";
 import { AuthModal } from "./AuthModal";
 import { Brand } from "./Brand";
 import landing from "./landing.module.css";
@@ -111,6 +112,7 @@ function NewWorld({ suggestedName }: { suggestedName: string }) {
     const trimmed = name.trim();
     if (!trimmed) return;
     setOwnerName(trimmed);
+    track("signup_start");
     setStep("terrain");
   };
 

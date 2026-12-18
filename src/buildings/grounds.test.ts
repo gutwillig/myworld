@@ -65,7 +65,7 @@ describe("clubhouse grounds", () => {
 
 describe("one-off building types", () => {
   const ctx = makeCtx("#E5694F", false);
-  for (const type of ["batting", "laboratory", "dental", "camera", "stage", "arcade", "ship"] as const) {
+  for (const type of ["batting", "laboratory", "dental", "camera", "stage", "arcade", "ship", "reader", "soccer"] as const) {
     it(`${type} has no flickering layers`, () => {
       expect(flickers(STYLES[type][0].build(ctx).group)).toEqual([]);
     });

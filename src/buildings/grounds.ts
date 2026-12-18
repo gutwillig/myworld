@@ -330,6 +330,8 @@ const BY_TYPE: Record<BuildingType, string[]> = {
   camera: ["none", "patio", "plaza", "garden", "parking"],
   stage: ["none", "parking", "market", "garden", "grove"],
   arcade: ["none", "patio", "plaza", "parking", "garden"],
+  reader: ["none", "plaza", "fountain", "parking", "garden"],
+  soccer: ["none", "parking", "market", "garden", "grove"],
   ship: ["none", "garden", "plaza", "parking"],
   theater: ["none", "carpet", "parking", "plaza", "fountain", "garden"],
   exchange: ["none", "fountain", "plaza", "garden", "parking"],

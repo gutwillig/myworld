@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, DoorOpen, Pencil, Play } from "lucide-react";
+import { track } from "@/analytics/track";
 import { BuildingIcon } from "@/buildings/BuildingIcon";
 import { buildingAccent } from "@/buildings/kit";
 import { typeLabel } from "@/buildings/suggest";
@@ -62,15 +63,11 @@ function Gallery({ leaving }: { leaving: boolean }) {
   const pieces = useMemo(() => piecesOf(buildings), [buildings]);
   const [at, setAt] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
-  // Foyer: closed doors with the "Past work" card. Opening: doors swinging. Open: the gallery.
-  const [stage, setStage] = useState<"foyer" | "opening" | "open">("foyer");
-  const openDoors = useCallback(() => setStage((s) => (s === "foyer" ? "opening" : s)), []);
-  useEffect(() => {
-    if (stage !== "opening") return;
-    const t = window.setTimeout(() => setStage("open"), 1000);
-    return () => window.clearTimeout(t);
-  }, [stage]);
   const open = pieces.find((p) => p.id === openId) ?? null;
+  const openName = open?.name;
+  useEffect(() => {
+    if (openName) track("museum_piece", { building: openName });
+  }, [openName]);
   const track = useRef<HTMLDivElement>(null);
   const room = useRef<HTMLDivElement>(null);
   const leave = useMuseum((s) => s.leave);
@@ -145,8 +142,8 @@ function Gallery({ leaving }: { leaving: boolean }) {
   }, [open]);
 
   useEffect(() => {
-    if (!open && stage === "open") track.current?.focus({ preventScroll: true });
-  }, [open, stage]);
+    if (!open) track.current?.focus({ preventScroll: true });
+  }, [open]);
 
   // Back from a close-up: put that piece back in the middle of the wall.
   const closeUp = useCallback(() => {
@@ -168,14 +165,6 @@ function Gallery({ leaving }: { leaving: boolean }) {
         else leave();
         return;
       }
-      if (stage === "foyer") {
-        if (e.key === "Enter" && !t?.closest("button, a")) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          openDoors();
-        }
-        return;
-      }
       if (open) return; // Arrow keys belong to the close-up's own scrapbook.
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
@@ -189,7 +178,7 @@ function Gallery({ leaving }: { leaving: boolean }) {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [leaving, open, closeUp, leave, go, at, pieces, stage, openDoors]);
+  }, [leaving, open, closeUp, leave, go, at, pieces]);
 
   // The last piece was moved out of the museum while inside.
   useEffect(() => {
@@ -217,8 +206,8 @@ function Gallery({ leaving }: { leaving: boolean }) {
       </div>
       <div className={styles.vignette} aria-hidden />
 
-      <header className={styles.head} style={stage !== "open" ? { zIndex: 6 } : undefined}>
-        <div className={styles.title} style={stage !== "open" ? { visibility: "hidden" } : undefined}>
+      <header className={styles.head}>
+        <div className={styles.title}>
           <span className={styles.eyebrow}>{`${ownerName}\u2019s museum`}</span>
           <h2 className={styles.name}>Past work</h2>
         </div>
@@ -229,7 +218,7 @@ function Gallery({ leaving }: { leaving: boolean }) {
 
       <div
         ref={track}
-        className={`${styles.track} ${open ? styles.trackAway : ""} ${stage === "foyer" ? styles.trackWait : ""}`}
+        className={`${styles.track} ${open ? styles.trackAway : ""}`}
         onScroll={onScroll}
         tabIndex={-1}
         aria-label="Gallery wall"
@@ -253,7 +242,7 @@ function Gallery({ leaving }: { leaving: boolean }) {
         />
       </div>
 
-      {!open && stage === "open" && (
+      {!open && (
         <nav className={styles.nav} aria-label="Move along the wall">
           <button type="button" className={styles.arrow} onClick={() => go(at - 1)} disabled={at === 0} aria-label="Previous piece">
             <ChevronLeft size={22} strokeWidth={2.4} />
@@ -279,32 +268,6 @@ function Gallery({ leaving }: { leaving: boolean }) {
       )}
 
       {open && <CloseUp b={open} onBack={closeUp} />}
-
-      {stage !== "open" && (
-        <div className={`${styles.doors} ${stage === "opening" ? styles.doorsOpen : ""}`}>
-          <span className={`${styles.door} ${styles.doorL}`} aria-hidden />
-          <span className={`${styles.door} ${styles.doorR}`} aria-hidden />
-          <div className={styles.foyer}>
-            <span className={styles.eyebrow}>{`${ownerName}\u2019s museum`}</span>
-            <h2 className={styles.foyerTitle}>Past work</h2>
-            <p className={styles.foyerLine}>
-              {pieces.length === 1 ? "1 project on the wall" : `${pieces.length} projects on the wall`}
-            </p>
-            <ul className={styles.foyerList}>
-              {pieces.slice(0, 6).map((p) => (
-                <li key={p.id} className={styles.foyerChip}>
-                  <BuildingIcon type={p.type} style={p.style} accent={buildingAccent(p)} size={22} alt="" />
-                  {p.name}
-                </li>
-              ))}
-              {pieces.length > 6 && <li className={styles.foyerChip}>{`+${pieces.length - 6} more`}</li>}
-            </ul>
-            <button type="button" className={styles.enter} onClick={openDoors} autoFocus>
-              Enter the museum <ArrowRight size={17} strokeWidth={2.4} aria-hidden />
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

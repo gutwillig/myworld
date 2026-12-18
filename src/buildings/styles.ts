@@ -35,6 +35,8 @@ export const STYLES: Record<BuildingType, StyleDef[]> = {
   camera: [{ id: "camera", label: "Camera shop", build: KIT.camera }],
   stage: [{ id: "shell", label: "Concert venue", build: KIT.stage }],
   arcade: [{ id: "cabinet", label: "Arcade", build: KIT.arcade }],
+  reader: [{ id: "terminal", label: "Card reader", build: KIT.reader }],
+  soccer: [{ id: "pitch", label: "Soccer field", build: KIT.soccer }],
   ship: [{ id: "liner", label: "Cruise ship", build: KIT.ship }],
   theater: [
     { id: "marquee", label: "Marquee", build: KIT.theater },

@@ -10,6 +10,7 @@ import { ShowcaseOverlay } from "@/showcase/ShowcaseOverlay";
 import { hasExperience } from "@/showcase/media";
 import type { Link, Status } from "@/store/types";
 import { getWorldBySlug, useWorldStore } from "@/store/world";
+import { useBreadcrumbs } from "@/analytics/useBreadcrumbs";
 import { useConnections } from "@/connections/useConnections";
 import { worldForResident } from "@/visit/residents";
 import { NewsStack } from "@/updates/NewsStack";
@@ -33,6 +34,7 @@ import { UserMenu } from "./UserMenu";
 import { VisitorCta } from "./VisitorCta";
 import { Tour, TourButton } from "@/tour/Tour";
 import { MuseumOverlay } from "@/museum/MuseumOverlay";
+import { useMuseum } from "@/museum/state";
 import styles from "./world.module.css";
 
 const WorldScene = lazy(() => import("@/world/WorldScene"));
@@ -57,6 +59,7 @@ export default function WorldPage() {
   const { isAuthenticated } = useIsAuthenticated();
   // Sync authenticated user's world to Supabase
   useWorldSync();
+  useBreadcrumbs();
 
   const selectedId = useFx((s) => s.selectedId);
   const select = useFx((s) => s.select);
@@ -90,6 +93,8 @@ export default function WorldPage() {
   const targetId = worldSlug ? getWorldBySlug({ worlds, homeId, started }, worldSlug)?.id : homeId;
   const isHome = currentId === homeId;
   const isMobile = useIsMobile();
+  // Walking in or out of the museum: the town holds still and its buttons step aside.
+  const inMuseum = useMuseum((s) => s.phase !== "off");
 
   const building = travel ? null : (world.buildings.find((b) => b.id === selectedId) ?? null);
   const panelOpen = !!building;
@@ -309,13 +314,13 @@ export default function WorldPage() {
   return (
     <main className={styles.page}>
       <div className={styles.atmosphere} aria-hidden />
-      <div className={styles.canvasWrap}>
+      <div className={`${styles.canvasWrap} ${inMuseum ? styles.hush : ""}`}>
         <Suspense fallback={<div className={styles.loading}>Laying out the beach…</div>}>
           <WorldScene panelOpen={panelOpen && !closing} />
         </Suspense>
       </div>
-      <div className={`${plazaStyles.vignette} ${plazaGig ? plazaStyles.on : ""}`} aria-hidden />
-      <div className={styles.signLayer} ref={setLabelHost} aria-live="off" />
+      <div className={`${plazaStyles.vignette} ${plazaGig && !inMuseum ? plazaStyles.on : ""}`} aria-hidden />
+      <div className={`${styles.signLayer} ${inMuseum ? styles.hush : ""}`} ref={setLabelHost} aria-live="off" />
 
       <header className={`${styles.top} ${touring ? styles.topTouring : ""} ${isHome ? styles.topOwner : ""}`}>
         <div className={styles.topLeft}>
@@ -334,7 +339,7 @@ export default function WorldPage() {
         </div>
       </header>
 
-      {plazaGig && !touring && !isMobile && (
+      {plazaGig && !touring && !isMobile && !inMuseum && (
         <div className={plazaStyles.bar} key={plazaId}>
           <span className={plazaStyles.eyebrow}>{plazaGig.eyebrow}</span>
           <strong>{plazaGig.title}</strong>
@@ -411,7 +416,7 @@ export default function WorldPage() {
         </button>
       )}
 
-      {plazaGig && !touring && !panelOpen && !travel && !arrived && !moving && !visiting && (
+      {plazaGig && !inMuseum && !touring && !panelOpen && !travel && !arrived && !moving && !visiting && (
         <button type="button" className={plazaStyles.backBottom} onClick={() => setPlaza(null)}>
           <span aria-hidden>←</span> Back to town
         </button>
@@ -419,7 +424,7 @@ export default function WorldPage() {
 
       {/* Hide prompt bar when visiting someone else's world */}
       <PromptBar
-        hidden={touring || panelOpen || !!travel || !!arrived || !!moving || visiting || !isHome || (!!worldSlug && targetId !== homeId)}
+        hidden={inMuseum || touring || panelOpen || !!travel || !!arrived || !!moving || visiting || !isHome || (!!worldSlug && targetId !== homeId)}
         onPickingChange={setPicking}
       />
 

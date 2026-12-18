@@ -8,7 +8,7 @@ import { typeLabel } from "@/buildings/suggest";
 import type { BuildingType } from "@/store/types";
 import { Brand } from "./Brand";
 
-const TYPES: BuildingType[] = ["house", "office", "studio", "workshop", "clubhouse", "batting", "laboratory", "dental", "camera", "stage", "arcade", "ship", "theater", "exchange", "tower", "clinic", "storefront"];
+const TYPES: BuildingType[] = ["house", "office", "studio", "workshop", "clubhouse", "batting", "laboratory", "dental", "camera", "stage", "arcade", "ship", "reader", "soccer", "theater", "exchange", "tower", "clinic", "storefront"];
 
 /** Dev page: every building type side by side from the world's camera angle, plus faded Old Town versions. */
 export default function KitPage() {

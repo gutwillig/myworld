@@ -277,7 +277,7 @@
 
 .slide > * {
   animation: hang 760ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
-  animation-delay: calc(420ms + var(--i, 0) * 90ms);
+  animation-delay: calc(160ms + var(--i, 0) * 90ms);
 }
 
 @keyframes hang {
@@ -749,133 +749,7 @@
   }
 }
 
-/* Foyer: forest-ink double doors with the "Past work" card; Enter swings them open into the room. */
-.doors {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  display: flex;
-  perspective: 1600px;
-}
-
-.door {
-  flex: 1;
-  position: relative;
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0) 20%, rgba(0, 0, 0, 0) 80%, rgba(0, 0, 0, 0.18)),
-    var(--ink);
-  box-shadow:
-    inset 0 0 0 28px var(--ink),
-    inset 0 0 0 30px rgba(251, 251, 244, 0.22),
-    inset 0 0 0 46px rgba(0, 0, 0, 0.12),
-    inset 0 0 0 47px rgba(251, 251, 244, 0.12);
-  transform: rotateY(0deg);
-  transition: transform 900ms cubic-bezier(0.55, 0, 0.25, 1);
-}
-
-.door::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  width: 10px;
-  height: 64px;
-  margin-top: -32px;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #f08a73, var(--coral) 45%, var(--coral-deep));
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
-}
-
-.doorL {
-  transform-origin: 0% 50%;
-}
-
-.doorL::after {
-  right: 22px;
-}
-
-.doorR {
-  transform-origin: 100% 50%;
-}
-
-.doorR::after {
-  left: 22px;
-}
-
-.doorsOpen {
-  pointer-events: none;
-}
-
-.doorsOpen .doorL {
-  transform: rotateY(-100deg);
-}
-
-.doorsOpen .doorR {
-  transform: rotateY(100deg);
-}
-
-.foyer {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(420px, calc(100vw - 40px));
-  max-height: calc(100dvh - 32px);
-  overflow-y: auto;
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 28px 24px 24px;
-  border-radius: 24px;
-  background: var(--surface);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow-float), 0 40px 80px -30px rgba(0, 0, 0, 0.5);
-  text-align: center;
-  transition:
-    opacity 260ms ease,
-    transform 260ms ease;
-}
-
-.doorsOpen .foyer {
-  opacity: 0;
-  transform: translate(-50%, -46%) scale(0.96);
-}
-
-.foyerTitle {
-  margin: 0;
-  font: 700 34px/1.05 var(--font-display);
-  letter-spacing: -0.025em;
-}
-
-.foyerLine {
-  margin: 0;
-  font: 500 14.5px/1.4 var(--font-ui);
-  color: var(--ink-soft);
-}
-
-.foyerList {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin: 10px 0 8px;
-  padding: 0;
-  list-style: none;
-}
-
-.foyerChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  min-height: 32px;
-  padding: 4px 12px 4px 6px;
-  border-radius: 999px;
-  background: var(--canvas);
-  border: 1px solid var(--hairline);
-  font: 600 13px/1.2 var(--font-ui);
-}
-
+/* The main button on the closing wall. */
 .enter {
   display: inline-flex;
   align-items: center;
@@ -906,11 +780,6 @@
 .enter:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
-}
-
-/* Pieces wait off the wall until the doors open. */
-.trackWait .slide > * {
-  animation-play-state: paused;
 }
 
 /* Phones: one piece per screen. */
@@ -990,10 +859,6 @@
     animation: none;
   }
 
-  .door,
-  .foyer {
-    transition: none;
-  }
 }
 
 /* Below each frame: the placard, and the building itself standing on a plinth beside it. */
@@ -1223,8 +1088,7 @@
     margin-top: 0;
   }
 
-  .plinth,
-  .foyerList {
+  .plinth {
     display: none;
   }
 

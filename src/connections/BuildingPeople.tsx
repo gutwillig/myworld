@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, X } from "lucide-react";
 import { toast } from "sonner";
 import { worldPath } from "@/app/NeighborsMenu";
+import { track } from "@/analytics/track";
 import { useAuth } from "@/lib/auth";
 import type { Building } from "@/store/types";
 import { slugify, useWorldStore } from "@/store/world";
@@ -55,7 +56,10 @@ export function BuildingPeople({ building }: { building: Building }) {
     });
     setBusy(false);
     if (wrong) setProblem(wrong);
-    else setView("sent");
+    else {
+      setView("sent");
+      track("people_ask", { building: building.name });
+    }
   };
 
   const mine = started && !!home?.buildings.some((b) => b.slug === slugify(building.name));

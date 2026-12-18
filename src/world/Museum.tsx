@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { BuildingMesh } from "@/buildings/BuildingMesh";
@@ -6,12 +6,12 @@ import { hexToWorld } from "@/grid/hex";
 import { OLD_TOWN_ANCHOR } from "@/grid/layout";
 import { HUB_FOCUS } from "@/grid/plaza";
 import { groundHeight, terrainProfile } from "@/grid/terrainProfile";
-import { useMuseum } from "@/museum/state";
+import { museumSwoop, useMuseum } from "@/museum/state";
 import type { World } from "@/store/types";
 import { wasDrag } from "./dragState";
 import { useFx } from "./fx";
 import { BUILDING_SCALE } from "./PlacedBuilding";
-import { SceneLabel } from "./SceneLabel";
+import { SceneLabel, setLabelsHidden } from "./SceneLabel";
 import styles from "./signs.module.css";
 
 /** A touch bigger than a normal building so it reads as a civic place. */
@@ -32,6 +32,11 @@ const PAVE_RIM = m("#CFC6B2");
 const POLE = m("#6E4A33");
 const BANNER = m(ACCENT);
 const CREAM = m("#FBF8F1");
+const DOOR = m("#2E4A3B");
+/** The gallery's plaster, glowing through the open doors; the camera flies into it as the gallery fades up. */
+const INSIDE = new THREE.MeshBasicMaterial({ color: "#F5EDDC", toneMapped: false });
+/** Where the temple's doorway is, in the building's own units. */
+export const DOORWAY = { y: 0.17, z: 0.176, w: 0.2, h: 0.32 };
 
 /** The one building past work lives in. Click it to walk inside the gallery. */
 export const Museum = memo(function Museum({
@@ -56,6 +61,19 @@ export const Museum = memo(function Museum({
   const ring = useRef<THREE.Mesh>(null);
   const banners = useRef<THREE.Mesh[]>([]);
   const busy = useMuseum((s) => s.phase !== "off");
+  const hushed = useMuseum((s) => s.phase === "entering" || s.phase === "inside");
+  const leaves = useRef<THREE.Group[]>([]);
+
+  // The town's name signs would crowd the swoop.
+  useEffect(() => {
+    if (!hushed) return;
+    setLabelsHidden(true);
+    // Back once the camera has pulled away from the steps.
+    return () => void window.setTimeout(() => {
+      const { phase } = useMuseum.getState();
+      if (phase !== "entering" && phase !== "inside") setLabelsHidden(false);
+    }, 900);
+  }, [hushed]);
   // Out of the way while the tour spotlights another building.
   const spotlit = useFx((s) => !!s.tourId);
 
@@ -67,6 +85,10 @@ export const Museum = memo(function Museum({
       ring.current.visible = hoverMat.opacity > 0.01;
       ring.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 3) * 0.015);
     }
+    const open = THREE.MathUtils.smootherstep(museumSwoop.t, 0.56, 0.86) * 1.6;
+    leaves.current.forEach((l, i) => {
+      l.rotation.y = i ? open : -open;
+    });
     banners.current.forEach((b, i) => {
       b.rotation.y = Math.sin(clock.elapsedTime * 1.6 + i * 1.3) * 0.12;
     });
@@ -100,6 +122,25 @@ export const Museum = memo(function Museum({
         <mesh geometry={DISC} material={PAVE} receiveShadow />
         <group scale={MUSEUM_SCALE}>
           <BuildingMesh type="exchange" style="temple" accent={ACCENT} onHeight={setHeight} />
+          <mesh position={[0, DOORWAY.y + DOORWAY.h / 2, DOORWAY.z + 0.002]} material={INSIDE}>
+            <planeGeometry args={[DOORWAY.w, DOORWAY.h]} />
+          </mesh>
+          {[-1, 1].map((s, i) => (
+            <group
+              key={s}
+              ref={(el) => {
+                if (el) leaves.current[i] = el;
+              }}
+              position={[(s * DOORWAY.w) / 2, DOORWAY.y + DOORWAY.h / 2, DOORWAY.z + 0.012]}
+            >
+              <mesh position-x={(-s * DOORWAY.w) / 4} material={DOOR}>
+                <boxGeometry args={[DOORWAY.w / 2 - 0.002, DOORWAY.h, 0.012]} />
+              </mesh>
+              <mesh position={[-s * (DOORWAY.w / 2 - 0.018), 0, 0.01]} material={BANNER}>
+                <boxGeometry args={[0.008, 0.06, 0.01]} />
+              </mesh>
+            </group>
+          ))}
         </group>
         {/* Two banners flank the steps, like a museum's current-show flags. */}
         {[-1, 1].map((s, i) => (

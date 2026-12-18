@@ -9,6 +9,10 @@ import { dragState } from "./dragState";
 import { FLY, arrivalFrame, clamp01, easeInOutCubic, travelFrame, useFx } from "./fx";
 import { cameraFocus } from "./Voyage";
 import { PLAZA_ZOOM, focusOf } from "@/grid/plaza";
+import { OLD_TOWN_ANCHOR } from "@/grid/layout";
+import { groundHeight, terrainProfile } from "@/grid/terrainProfile";
+import { MUSEUM_TIMING, museumSwoop, stillMuseum, useMuseum } from "@/museum/state";
+import { DOORWAY, MUSEUM_SCALE } from "./Museum";
 
 /** How far out the map view is when the fly-in hands over to it (fraction of normal zoom). */
 const LANDING_ZOOM = 0.55;
@@ -319,9 +323,52 @@ export function CameraRig({ panelOpen }: { panelOpen: boolean }) {
       cam.updateProjectionMatrix();
     }
 
-    // Fly-in, first person: ride behind the plane, then pull back while the lens narrows until the
-    // view is all but flat and lines up with the map camera, and cut to it.
-    if (fp) {
+    /**
+     * Somewhere between standing at `eye` looking at `look` (k = 0) and the map view (k = 1). The lens
+     * narrows as it pulls back, so at 1 it's all but flat and lines up with the map camera.
+     */
+    const standAt = (eye: THREE.Vector3, look: THREE.Vector3, eyeFov: number, k: number, near: number, roll = 0) => {
+      const fov = Math.exp(THREE.MathUtils.lerp(Math.log(eyeFov), Math.log(FLAT_FOV), k));
+      const half = (deg: number) => Math.tan((deg * DEG) / 2);
+      const v0 = 2 * eye.distanceTo(look) * half(eyeFov);
+      const v1 = size.height / cam.zoom;
+      const view = Math.exp(THREE.MathUtils.lerp(Math.log(v0), Math.log(v1), k));
+      const dist = view / (2 * half(fov));
+      const mapDir = new THREE.Vector3(Math.sin(az) * Math.cos(elev), Math.sin(elev), Math.cos(az) * Math.cos(elev));
+      const dir = eye.clone().sub(look).normalize().lerp(mapDir, k).normalize();
+      const aim = look.clone().lerp(s.target, k);
+      persp.fov = fov;
+      persp.aspect = size.width / size.height;
+      persp.near = Math.max(near, dist - 80);
+      persp.far = dist + 600;
+      persp.updateProjectionMatrix();
+      persp.position.copy(aim).addScaledVector(dir, dist);
+      persp.up.set(0, 1, 0);
+      persp.lookAt(aim);
+      persp.rotateZ(roll);
+      if (get().camera !== persp) set({ camera: persp });
+    };
+
+    // Into the museum: swoop round to the front steps, then in between the columns and through the
+    // doors as they open. Leaving plays it backwards, quicker.
+    const museum = useMuseum.getState().phase;
+    if (travel || arrival || stillMuseum()) museumSwoop.t = 0;
+    else if (museum === "entering" || museum === "inside") museumSwoop.t = Math.min(1, museumSwoop.t + (dt * 1000) / MUSEUM_TIMING.push);
+    else museumSwoop.t = Math.max(0, museumSwoop.t - (dt * 1000) / MUSEUM_TIMING.back);
+
+    if (!fp && museumSwoop.t > 0) {
+      const m = museumSwoop.t;
+      const at = hexToWorld(OLD_TOWN_ANCHOR);
+      const floor = groundHeight(terrainProfile(store.world.terrain), at.x, at.z) + 0.07;
+      const door = new THREE.Vector3(here.x + at.x, floor + (DOORWAY.y + DOORWAY.h / 2) * MUSEUM_SCALE, here.z + at.z + DOORWAY.z * MUSEUM_SCALE);
+      const inward = clamp01((m - 0.48) / 0.52) ** 1.6;
+      const away = Math.exp(THREE.MathUtils.lerp(Math.log(4.2), Math.log(0.1), inward));
+      const eye = door.clone().add(new THREE.Vector3(0, 0.12 * away, away));
+      // Start by taking in the whole front, then settle on the doorway.
+      const look = door.clone().add(new THREE.Vector3(0, 0.35 * (1 - inward), 0));
+      standAt(eye, look, size.width < size.height ? 60 : 42, 1 - easeInOutCubic(clamp01(m / 0.6)), 0.02);
+    } else if (fp) {
+      // Fly-in, first person: ride behind the plane, then pull back into the map view and cut to it.
       const here2 = seaOffset(store.order.indexOf(store.currentId));
       const { a, p } = fp;
       const plane = new THREE.Vector3(here2.x + a.x, a.y, here2.z + a.z);
@@ -334,26 +381,7 @@ export function CameraRig({ panelOpen }: { panelOpen: boolean }) {
       const k = easeInOutCubic(clamp01((p - FLY.handoff) / (FLY.thirdPerson - FLY.handoff)));
       // Tall phone screens get a wider lens so the plane doesn't fill the whole width.
       const fpFov = size.width < size.height ? 74 : FP_FOV;
-      const fov = Math.exp(THREE.MathUtils.lerp(Math.log(fpFov), Math.log(FLAT_FOV), k));
-      const half = (deg: number) => Math.tan((deg * DEG) / 2);
-      const d0 = chase.distanceTo(look);
-      const v0 = 2 * d0 * half(fpFov);
-      const v1 = size.height / cam.zoom;
-      const view = Math.exp(THREE.MathUtils.lerp(Math.log(v0), Math.log(v1), k));
-      const dist = view / (2 * half(fov));
-      const mapDir = new THREE.Vector3(Math.sin(az) * Math.cos(elev), Math.sin(elev), Math.cos(az) * Math.cos(elev));
-      const dir = chase.clone().sub(look).normalize().lerp(mapDir, k).normalize();
-      const aim = look.clone().lerp(s.target, k);
-      persp.fov = fov;
-      persp.aspect = size.width / size.height;
-      persp.near = Math.max(0.2, dist - 80);
-      persp.far = dist + 600;
-      persp.updateProjectionMatrix();
-      persp.position.copy(aim).addScaledVector(dir, dist);
-      persp.up.set(0, 1, 0);
-      persp.lookAt(aim);
-      persp.rotateZ(-a.roll * 0.45 * (1 - k));
-      if (get().camera !== persp) set({ camera: persp });
+      standAt(chase, look, fpFov, k, 0.2, -a.roll * 0.45 * (1 - k));
     } else if (get().camera !== cam) {
       set({ camera: cam });
     }

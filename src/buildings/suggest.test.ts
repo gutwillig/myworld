@@ -18,6 +18,8 @@ describe("suggest", () => {
     ["Music venue", "stage"],
     ["Showdown Game", "arcade"],
     ["Carnival Cruise Line", "ship"],
+    ["Stripe", "reader"],
+    ["Athlete to Athlete", "soccer"],
     ["design agency", "studio"],
   ])("%s -> %s first", (input, expected) => {
     expect(suggestSync(input)[0]).toBe(expected);

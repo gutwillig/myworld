@@ -276,3 +276,9 @@
     flex-basis: 100%;
   }
 }
+
+/* While the camera walks in or out of the museum, nothing in the town takes clicks. */
+.hush,
+.hush * {
+  pointer-events: none !important;
+}

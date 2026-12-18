@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Compass, DoorOpen, Maximize2, X } from "lucide-react";
+import { track } from "@/analytics/track";
 import { HUB_FOCUS, clientsOf, districtMembers, focusOf } from "@/grid/plaza";
 import type { Building, World } from "@/store/types";
 import { useWorldStore } from "@/store/world";
@@ -130,6 +131,7 @@ export function Tour({ restart, onActiveChange, hold = false }: Props) {
       setPhase("off");
       return;
     }
+    track("tour_start");
     setPhase("touring");
     enter(0);
   }, [stops.length, enter]);
@@ -139,6 +141,12 @@ export function Tour({ restart, onActiveChange, hold = false }: Props) {
     fx.setPlaza(null);
     fx.setTourId(null);
     setPhase("off");
+    track("tour_exit");
+  }, []);
+
+  const decline = useCallback(() => {
+    setPhase("off");
+    track("tour_skip");
   }, []);
 
   const finish = useCallback(() => {
@@ -146,7 +154,16 @@ export function Tour({ restart, onActiveChange, hold = false }: Props) {
     fx.setPlaza(null);
     fx.setTourId(null);
     setPhase("end");
+    track("tour_complete");
   }, []);
+
+  // A breadcrumb per stop shows where people drop off.
+  const at = phase === "touring" ? spot : undefined;
+  const atMuseum = isMuseum(stop);
+  const step = at ? (atMuseum ? "Museum" : at.name) : null;
+  useEffect(() => {
+    if (step) track("tour_step", { building: step });
+  }, [step]);
 
   const next = useCallback(() => {
     if (!stop) return finish();
@@ -212,7 +229,7 @@ export function Tour({ restart, onActiveChange, hold = false }: Props) {
           begin();
         } else if (e.key === "Escape") {
           e.preventDefault();
-          setPhase("off");
+          decline();
         }
         return;
       }
@@ -240,7 +257,7 @@ export function Tour({ restart, onActiveChange, hold = false }: Props) {
     // Capture phase: the tour owns the arrow keys, so a scrapbook in the panel doesn't flip too.
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [phase, traveling, hold, begin, next, back, exit]);
+  }, [phase, traveling, hold, begin, decline, next, back, exit]);
 
   if (phase === "off" || traveling || hold) return null;
 
@@ -254,7 +271,7 @@ export function Tour({ restart, onActiveChange, hold = false }: Props) {
             Start
           </button>
           <span className={styles.startKeys}>Press Enter or Space</span>
-          <button type="button" className={styles.startSkip} onClick={() => setPhase("off")}>
+          <button type="button" className={styles.startSkip} onClick={decline}>
             Explore on my own
           </button>
         </div>
@@ -324,6 +341,8 @@ export function Tour({ restart, onActiveChange, hold = false }: Props) {
                 onClick={() => {
                   useFx.getState().setTourId(null);
                   setPhase("off");
+                  // The museum is the last stop, so walking in is finishing the tour.
+                  track(stops[stopIdx + 1] ? "tour_exit" : "tour_complete");
                   useMuseum.getState().enter();
                 }}
               >

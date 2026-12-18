@@ -10,7 +10,9 @@ import { exchange } from "./exchange";
 import { house } from "./house";
 import { laboratory } from "./laboratory";
 import { office } from "./office";
+import { reader } from "./reader";
 import { ship } from "./ship";
+import { soccer } from "./soccer";
 import { stage } from "./stage";
 import { storefront } from "./storefront";
 import { studio } from "./studio";
@@ -31,6 +33,8 @@ export const KIT: Record<BuildingType, KitBuilder> = {
   stage,
   arcade,
   ship,
+  reader,
+  soccer,
   theater,
   exchange,
   tower,
@@ -54,6 +58,8 @@ export const DEFAULT_ACCENT: Record<BuildingType, string> = {
   stage: "#B86A8F",
   arcade: "#D9A441",
   ship: "#C4573A",
+  reader: "#6F8FC9",
+  soccer: "#E5694F",
   theater: "#C4573A",
   exchange: "#4E8F8A",
   tower: "#6F8FC9",

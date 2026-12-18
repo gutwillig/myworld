@@ -2,11 +2,17 @@ import { create } from "zustand";
 import { HUB_FOCUS } from "@/grid/plaza";
 import { useFx } from "@/world/fx";
 
-/** off → entering (camera pushes in) → inside (gallery up) → leaving (gallery fades, camera pulls out) → off. */
+/** off → entering (camera swoops to the doors and through them) → inside (gallery up) → leaving (gallery fades, camera backs out) → off. */
 export type MuseumPhase = "off" | "entering" | "inside" | "leaving";
 
-/** How long the camera pushes in before the gallery fades up, and how long the gallery takes to fade out. */
-export const MUSEUM_TIMING = { push: 850, fadeOut: 380 };
+/** The swoop in, the gallery's fade out, and the camera backing out to the town again (ms). */
+export const MUSEUM_TIMING = { push: 2600, fadeOut: 380, back: 1300 };
+
+/** With reduced motion there's no swoop: the gallery just fades up. */
+export const stillMuseum = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** How far through the swoop the camera is, 0..1. Written by the camera, read by the doors. */
+export const museumSwoop = { t: 0 };
 
 type MuseumState = {
   phase: MuseumPhase;
@@ -31,7 +37,7 @@ export const useMuseum = create<MuseumState>((set, get) => ({
     fx.setTourId(null);
     fx.setPlaza(HUB_FOCUS.old);
     set({ phase: "entering" });
-    later(MUSEUM_TIMING.push, () => {
+    later(stillMuseum() ? 150 : MUSEUM_TIMING.push, () => {
       if (get().phase === "entering") set({ phase: "inside" });
     });
   },
