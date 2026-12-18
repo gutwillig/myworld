@@ -3,7 +3,10 @@ import { openedFromDraft, useAuth } from "@/lib/auth";
 import { syncHome, useCloud } from "@/lib/cloud";
 import { useWorldStore } from "@/store/world";
 import type { Terrain } from "@/store/types";
+import { ArrowRight, Building2, Plane, Landmark } from "lucide-react";
+import { AuthModal } from "./AuthModal";
 import { Brand } from "./Brand";
+import landing from "./landing.module.css";
 import styles from "./worldChoice.module.css";
 
 /** Tiny flat-shaded postcard of a beach town: sun, water, a sand spit, one pine. */
@@ -115,40 +118,15 @@ function NewWorld({ suggestedName }: { suggestedName: string }) {
     window.setTimeout(() => chooseHome(terrain), 380);
   };
 
-  // Step 1: Enter your name
-  if (step === "name") {
-    return (
-      <div className={styles.root} role="dialog" aria-label="Enter your name">
-        <Brand />
-        <div className={styles.head}>
-          <p className={styles.eyebrow}>Welcome to myworld</p>
-          <h1 className={styles.title}>What's your name?</h1>
-          <p className={styles.sub}>This is how your world will be known to visitors.</p>
-        </div>
-        <form onSubmit={handleNameSubmit} className={styles.nameForm}>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name"
-            className={styles.nameInput}
-            autoFocus
-            maxLength={40}
-          />
-          <button type="submit" className={styles.nameButton} disabled={!name.trim()}>
-            Continue
-          </button>
-        </form>
-      </div>
-    );
-  }
+  // Step 1: the landing page, which ends in your name.
+  if (step === "name") return <Landing name={name} setName={setName} onSubmit={handleNameSubmit} />;
 
   // Step 2: Pick terrain
   return (
     <div className={`${styles.root} ${leaving ? styles.rootLeaving : ""}`} role="dialog" aria-label="Choose your world">
       <Brand />
       <div className={styles.head}>
-        <p className={styles.eyebrow}>{name}'s world</p>
+        <p className={styles.eyebrow}>Step 2 of 2</p>
         <h1 className={styles.title}>Now, choose your town.</h1>
         <p className={styles.sub}>
           Every world has a floatplane — it lands on water or the airstrip, so neighbors can fly over either way.
@@ -167,6 +145,88 @@ function NewWorld({ suggestedName }: { suggestedName: string }) {
         ))}
       </div>
       <p className={styles.foot}>You can visit the other shore any time — every world keeps its own look.</p>
+    </div>
+  );
+}
+
+/** A world people can wander through to see what one looks like. */
+const EXAMPLE_WORLD = "/w/alex-2";
+
+const POINTS = [
+  { icon: Building2, title: "Everything you do gets a building", line: "Your job, side projects, clients and hobbies each rise at the end of a road." },
+  { icon: Landmark, title: "Past work has a museum", line: "Old roles and finished projects hang in a gallery, not a buried résumé line." },
+  { icon: Plane, title: "One link, a guided tour", line: "Share your world. Visitors fly in by seaplane and get the tour." },
+];
+
+/** First thing a newcomer sees: what myworld is, a look at one, then their name. */
+function Landing({ name, setName, onSubmit }: { name: string; setName: (v: string) => void; onSubmit: (e: React.FormEvent) => void }) {
+  const [signIn, setSignIn] = useState(false);
+  return (
+    <div className={landing.root} role="dialog" aria-label="Welcome to myworld">
+      <header className={landing.top}>
+        <span className={landing.wordmark}>myworld</span>
+        <button type="button" className={landing.signIn} onClick={() => setSignIn(true)}>
+          Sign in
+        </button>
+      </header>
+
+      <main className={landing.hero}>
+        <div className={landing.copy}>
+          <p className={landing.eyebrow}>Build in public, like never before</p>
+          <h1 className={landing.title}>
+            All your work,
+            <br />
+            one little world.
+          </h1>
+          <p className={landing.sub}>
+            Turn your projects, interests and work into a tiny island town that&rsquo;s yours. Share one link and people fly in for the tour.
+          </p>
+          <form onSubmit={onSubmit} className={landing.form}>
+            <label className={landing.label} htmlFor="landing-name">
+              What should we call your world?
+            </label>
+            <div className={landing.row}>
+              <input
+                id="landing-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Your first name"
+                className={landing.input}
+                autoComplete="given-name"
+                maxLength={40}
+              />
+              <button type="submit" className={landing.cta} disabled={!name.trim()}>
+                Build my world <ArrowRight size={17} strokeWidth={2.4} aria-hidden />
+              </button>
+            </div>
+            <p className={landing.hint}>{name.trim() ? `It\u2019ll be ${name.trim()}\u2019s world. Free, and it takes a minute.` : "Free, and it takes a minute."}</p>
+          </form>
+        </div>
+
+        <a className={landing.art} href={EXAMPLE_WORLD} aria-label="Look around an example world">
+          <img src="/landing-island.webp" alt="A low-poly island town with a plaza, a museum, an arcade and a seaplane at the dock" width={1400} height={1064} />
+          <span className={landing.peek}>
+            Look around an example <ArrowRight size={14} strokeWidth={2.4} aria-hidden />
+          </span>
+        </a>
+      </main>
+
+      <ul className={landing.points}>
+        {POINTS.map(({ icon: Icon, title, line }) => (
+          <li key={title} className={landing.point}>
+            <span className={landing.pointIcon}>
+              <Icon size={18} strokeWidth={2.2} aria-hidden />
+            </span>
+            <span>
+              <strong>{title}</strong>
+              <span>{line}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <AuthModal open={signIn} onClose={() => setSignIn(false)} />
     </div>
   );
 }

@@ -1,0 +1,326 @@
+/* The first screen a newcomer sees: what myworld is, a look at one, then their name. */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 22px clamp(20px, 5vw, 64px) 40px;
+  background:
+    radial-gradient(900px 600px at 78% 40%, rgba(142, 210, 198, 0.28), rgba(142, 210, 198, 0) 70%),
+    radial-gradient(1100px 700px at 30% 0%, rgba(255, 253, 240, 0.95), rgba(255, 253, 240, 0) 60%),
+    var(--canvas);
+  color: var(--ink);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wordmark {
+  font: 750 26px/1 var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+.signIn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(46, 74, 59, 0.16);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink);
+  font: 650 14px/1 var(--font-ui);
+  cursor: pointer;
+}
+
+.signIn:hover {
+  background: #fff;
+}
+
+.hero {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(20px, 4vw, 56px);
+  max-width: 1240px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: rise 700ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+
+.eyebrow {
+  margin: 0;
+  font: 700 12px/1 var(--font-ui);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--coral);
+}
+
+.title {
+  margin: 0;
+  font: 760 clamp(40px, 5.6vw, 72px) / 0.98 var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+.sub {
+  margin: 0;
+  max-width: 460px;
+  font: 450 clamp(16px, 1.4vw, 18px) / 1.5 var(--font-ui);
+  color: var(--ink-soft);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  max-width: 480px;
+}
+
+.label {
+  font: 650 13.5px/1 var(--font-ui);
+  color: var(--ink-soft);
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid rgba(46, 74, 59, 0.12);
+  box-shadow: 0 18px 40px -22px rgba(46, 74, 59, 0.45);
+}
+
+.row:focus-within {
+  border-color: rgba(229, 105, 79, 0.6);
+  box-shadow: 0 0 0 4px rgba(229, 105, 79, 0.14), 0 18px 40px -22px rgba(46, 74, 59, 0.45);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 14px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: 500 16px/1 var(--font-ui);
+  color: var(--ink);
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--coral);
+  color: #fff;
+  font: 700 15px/1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+
+.cta:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.cta:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.hint {
+  margin: 2px 0 0 18px;
+  font: 450 13px/1.4 var(--font-ui);
+  color: var(--ink-faint);
+}
+
+.art {
+  position: relative;
+  display: block;
+  border-radius: 28px;
+  animation: float 900ms cubic-bezier(0.2, 0.8, 0.25, 1) 120ms both;
+}
+
+.art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Feather every edge so the sea tint around the island never shows a cropped rectangle. */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent), linear-gradient(180deg, transparent, #000 10%, #000 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent), linear-gradient(180deg, transparent, #000 10%, #000 86%, transparent);
+  mask-composite: intersect;
+  transition: transform 600ms cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+
+.art:hover img {
+  transform: scale(1.02) translateY(-4px);
+}
+
+.peek {
+  position: absolute;
+  right: 12%;
+  bottom: 10%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgba(46, 74, 59, 0.9);
+  color: #f4f1e6;
+  font: 650 13px/1 var(--font-ui);
+  box-shadow: 0 12px 24px -12px rgba(46, 74, 59, 0.7);
+}
+
+.points {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 1240px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.point {
+  display: flex;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+}
+
+.point > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 450 13.5px/1.45 var(--font-ui);
+  color: var(--ink-soft);
+}
+
+.point strong {
+  font: 700 14.5px/1.25 var(--font-ui);
+  color: var(--ink);
+}
+
+.pointIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: rgba(229, 105, 79, 0.12);
+  color: var(--coral);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes float {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+}
+
+/* Phones: headline, island, then the form, then the three points. */
+@media (max-width: 860px) {
+  .root {
+    gap: 18px;
+    padding: 16px 18px 32px;
+  }
+
+  .wordmark {
+    font-size: 22px;
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .copy {
+    display: contents;
+  }
+
+  .eyebrow {
+    order: 1;
+    margin-top: 10px;
+  }
+
+  .title {
+    order: 2;
+    margin-top: 10px;
+  }
+
+  .sub {
+    order: 3;
+    margin-top: 10px;
+  }
+
+  .art {
+    order: 4;
+    margin: 0 -18px;
+  }
+
+  .form {
+    order: 5;
+  }
+
+  .row {
+    flex-direction: column;
+    border-radius: 22px;
+  }
+
+  .input {
+    height: 46px;
+  }
+
+  .cta {
+    justify-content: center;
+  }
+
+  .hint {
+    margin-left: 4px;
+  }
+
+  .peek {
+    right: 8%;
+    bottom: 6%;
+  }
+
+  .points {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy,
+  .art {
+    animation: none;
+  }
+}
