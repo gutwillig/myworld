@@ -1,4 +1,4 @@
-import { AlsoHere } from "@/connections/AlsoHere";
+import { BuildingPeople } from "@/connections/BuildingPeople";
 import { memo, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ImagePlus, MapPin, Trash2, X } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
@@ -286,7 +286,7 @@ export const BuildingPanel = memo(function BuildingPanel({
         <h3 className={styles.sectionTitle}>Updates</h3>
         <UpdatesField building={building} onPost={onPostUpdate} onRemove={onRemoveUpdate} />
 
-        <AlsoHere building={building} />
+        <BuildingPeople building={building} />
 
         <hr className={styles.rule} />
         <h3 className={styles.sectionTitle}>Residents</h3>

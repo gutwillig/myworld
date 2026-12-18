@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, DoorOpe
 import { BuildingIcon } from "@/buildings/BuildingIcon";
 import { buildingAccent } from "@/buildings/kit";
 import { typeLabel } from "@/buildings/suggest";
+import { BuildingPeople } from "@/connections/BuildingPeople";
 import { HUB_FOCUS, isGig } from "@/grid/plaza";
 import { Reel, Scrapbook, Studio } from "@/showcase/ShowcaseOverlay";
 import { parseVideo, videoOf, ytThumb } from "@/showcase/media";
@@ -441,6 +442,7 @@ function CloseUp({ b, onBack }: { b: Building; onBack: () => void }) {
             ))}
           </div>
         )}
+        <BuildingPeople building={b} />
       </article>
     </div>
   );

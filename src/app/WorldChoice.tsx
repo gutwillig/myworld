@@ -163,7 +163,7 @@ const POINTS = [
 /** First thing a newcomer sees: what myworld is, a look at one, then their name. */
 function Landing({ name, setName, onSubmit }: { name: string; setName: (v: string) => void; onSubmit: (e: React.FormEvent) => void }) {
   const [signIn, setSignIn] = useState(false);
-  // Came from "I worked here" on someone's building: that building is waiting for your world.
+  // Came from "I was part of this" on someone's building: that building is waiting for your world.
   const [claim] = useState(() => peekClaim());
   return (
     <div className={landing.root} role="dialog" aria-label="Welcome to myworld">
