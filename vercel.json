@@ -31,7 +31,7 @@
           "value": "myworld-bay.vercel.app"
         }
       ],
-      "destination": "https://www.seemy.world/:path",
+      "destination": "https://seemy.world/:path",
       "permanent": true
     }
   ]
