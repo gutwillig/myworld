@@ -214,7 +214,6 @@ function Gallery({ leaving }: { leaving: boolean }) {
       <div className={styles.floor} aria-hidden>
         <span className={styles.floorPlane} />
       </div>
-      <Visitors />
       <div className={styles.vignette} aria-hidden />
 
       <header className={styles.head} style={stage !== "open" ? { zIndex: 6 } : undefined}>
@@ -313,6 +312,13 @@ function Gallery({ leaving }: { leaving: boolean }) {
 function Piece({ b, n, on, onOpen }: { b: Building; n: number; on: boolean; onOpen: () => void }) {
   const art = useMemo(() => artOf(b), [b]);
   const accent = buildingAccent(b);
+  // The frame takes the picture's own shape, so nothing is cropped. YouTube stills are
+  // widescreen with black bars baked in, so those stay 16:9 and lose only the bars.
+  const [ratio, setRatio] = useState(16 / 9);
+  const fit = (w: number, h: number) => {
+    if (w && h && !(art.kind === "img" && art.play)) setRatio(Math.max(0.7, Math.min(2.2, w / h)));
+  };
+  const shape = { ["--ratio" as string]: art.kind === "icon" ? 4 / 3 : ratio };
   return (
     <section className={`${styles.slide} ${on ? styles.slideOn : ""}`} style={{ ["--i" as string]: Math.min(n, 4) }}>
       <span className={styles.lamp} aria-hidden>
@@ -322,8 +328,13 @@ function Piece({ b, n, on, onOpen }: { b: Building; n: number; on: boolean; onOp
         <span className={styles.glass} aria-hidden />
         <span className={styles.mat}>
           {art.kind === "img" && (
-            <span className={styles.canvas}>
-              <img src={art.src} alt="" loading="lazy" draggable={false} />
+            <span className={`${styles.canvas} ${art.play ? styles.still : ""}`} style={shape}>
+              <img
+                src={art.src}
+                alt=""
+                draggable={false}
+                onLoad={(e) => fit(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
+              />
               {art.play && (
                 <span className={styles.play} aria-hidden>
                   <Play size={18} strokeWidth={2.4} fill="currentColor" />
@@ -332,15 +343,21 @@ function Piece({ b, n, on, onOpen }: { b: Building; n: number; on: boolean; onOp
             </span>
           )}
           {art.kind === "video" && (
-            <span className={styles.canvas}>
-              <video src={`${art.src}#t=0.1`} muted playsInline preload="metadata" />
+            <span className={styles.canvas} style={shape}>
+              <video
+                src={`${art.src}#t=0.1`}
+                muted
+                playsInline
+                preload="metadata"
+                onLoadedMetadata={(e) => fit(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
+              />
               <span className={styles.play} aria-hidden>
                 <Play size={18} strokeWidth={2.4} fill="currentColor" />
               </span>
             </span>
           )}
           {art.kind === "icon" && (
-            <span className={`${styles.canvas} ${styles.iconCanvas}`} style={{ ["--accent" as string]: accent }}>
+            <span className={`${styles.canvas} ${styles.iconCanvas}`} style={{ ...shape, ["--accent" as string]: accent }}>
               <BuildingIcon type={b.type} style={b.style} accent={accent} size={150} alt="" />
             </span>
           )}
@@ -465,16 +482,5 @@ function EndWall({
         </div>
       </div>
     </section>
-  );
-}
-
-/** A few other visitors drifting through the gallery, so the room doesn't feel empty. */
-function Visitors() {
-  return (
-    <div className={styles.visitors} aria-hidden>
-      <span className={`${styles.visitor} ${styles.v1}`} />
-      <span className={`${styles.visitor} ${styles.v2}`} />
-      <span className={`${styles.visitor} ${styles.v3}`} />
-    </div>
   );
 }
