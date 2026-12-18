@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, DoorOpen, Pencil, Play } from "lucide-react";
-import { track } from "@/analytics/track";
+import { track as breadcrumb } from "@/analytics/track";
 import { BuildingIcon } from "@/buildings/BuildingIcon";
 import { buildingAccent } from "@/buildings/kit";
 import { typeLabel } from "@/buildings/suggest";
@@ -66,7 +66,7 @@ function Gallery({ leaving }: { leaving: boolean }) {
   const open = pieces.find((p) => p.id === openId) ?? null;
   const openName = open?.name;
   useEffect(() => {
-    if (openName) track("museum_piece", { building: openName });
+    if (openName) breadcrumb("museum_piece", { building: openName });
   }, [openName]);
   const track = useRef<HTMLDivElement>(null);
   const room = useRef<HTMLDivElement>(null);
