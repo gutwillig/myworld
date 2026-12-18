@@ -416,6 +416,24 @@ function PitchBubble({ name, pitch, onClose }: { name: string; pitch: string; on
 
 type Props = { world: World; isHome: boolean; isCurrent: boolean; interactive: boolean };
 
+const PITCH_SEEN_KEY = "myworld.pitchSeen.";
+/** Read this exact pitch before? A rewritten pitch shows the dot again. */
+function pitchSeen(worldId: string, pitch: string): boolean {
+  if (!pitch) return true;
+  try {
+    return localStorage.getItem(PITCH_SEEN_KEY + worldId) === pitch;
+  } catch {
+    return true;
+  }
+}
+function markPitchSeen(worldId: string, pitch: string): void {
+  try {
+    localStorage.setItem(PITCH_SEEN_KEY + worldId, pitch);
+  } catch {
+    /* private mode: the dot just shows again next visit */
+  }
+}
+
 /** The landmark in the middle of every town. Owners click it to restyle it and write their pitch. */
 export const TownCenter = memo(function TownCenter({ world, isHome, isCurrent, interactive }: Props) {
   const kind = world.center ?? "park";
@@ -426,10 +444,17 @@ export const TownCenter = memo(function TownCenter({ world, isHome, isCurrent, i
   const [pitchOpen, setPitchOpen] = useState(false);
   const pitch = world.pitch?.trim() ?? "";
 
-  // Visitors get the pitch each time they land; it waits until the plane has arrived.
+  // Visitors open the pitch from the town sign; a blue dot marks one they haven't read yet.
+  const [seen, setSeen] = useState(() => pitchSeen(world.id, pitch));
+  useEffect(() => setSeen(pitchSeen(world.id, pitch)), [world.id, pitch]);
   useEffect(() => {
-    setPitchOpen(!isHome && isCurrent && interactive && !!pitch);
-  }, [isHome, isCurrent, interactive, pitch]);
+    if (!pitchOpen || isHome) return;
+    markPitchSeen(world.id, pitch);
+    setSeen(true);
+  }, [pitchOpen, isHome, world.id, pitch]);
+  useEffect(() => {
+    if (!interactive || !isCurrent) setPitchOpen(false);
+  }, [interactive, isCurrent]);
   useEffect(() => {
     if (!interactive) setEditing(false);
   }, [interactive]);
@@ -443,7 +468,8 @@ export const TownCenter = memo(function TownCenter({ world, isHome, isCurrent, i
     if (canEdit) setEditing((v) => !v);
     else if (pitch) setPitchOpen((v) => !v);
   };
-  const clickable = canEdit || (!isHome && !!pitch);
+  const visitorPitch = !isHome && !!pitch;
+  const clickable = canEdit || visitorPitch;
   const top = TOP[kind] * SCALE;
 
   return (
@@ -477,13 +503,29 @@ export const TownCenter = memo(function TownCenter({ world, isHome, isCurrent, i
           <CenterEditor world={world} onClose={() => setEditing(false)} />
         </SceneLabel>
       )}
-      <SceneLabel position={[0, top + 0.18, 0]} zIndex={pitchOpen ? 34 : 20} interactive={pitchOpen}>
+      <SceneLabel position={[0, top + 0.18, 0]} zIndex={pitchOpen ? 34 : 20} interactive={pitchOpen || (visitorPitch && interactive)}>
         <div className={styles.centerStack}>
           {pitchOpen && !editing && <PitchBubble name={world.ownerName} pitch={pitch} onClose={() => setPitchOpen(false)} />}
-          <div className={`${styles.homeSign} ${hover ? styles.signHover : ""}`} style={{ cursor: "default" }}>
-            {`${world.ownerName}\u2019s world`}
-            {hover && canEdit && !editing && <span className={styles.centerHint}>Click to change</span>}
-          </div>
+          {visitorPitch ? (
+            <button
+              type="button"
+              className={`${styles.homeSign} ${hover ? styles.signHover : ""}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (interactive) setPitchOpen((v) => !v);
+              }}
+              aria-expanded={pitchOpen}
+              aria-label={seen ? `${world.ownerName}\u2019s world` : `${world.ownerName}\u2019s world, unread intro`}
+            >
+              {`${world.ownerName}\u2019s world`}
+              {!seen && <span className={styles.unreadDot} aria-hidden />}
+            </button>
+          ) : (
+            <div className={`${styles.homeSign} ${hover ? styles.signHover : ""}`} style={{ cursor: "default" }}>
+              {`${world.ownerName}\u2019s world`}
+              {hover && canEdit && !editing && <span className={styles.centerHint}>Click to change</span>}
+            </div>
+          )}
         </div>
       </SceneLabel>
     </group>

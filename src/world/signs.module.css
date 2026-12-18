@@ -645,3 +645,32 @@
   .signTourLine { font-size: 14px; }
   .signEyebrow { font-size: 10.5px; }
 }
+
+/* Unread intro: a small blue notification dot on the town sign until the visitor opens it. */
+.unreadDot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #3b8cf2;
+  box-shadow: 0 0 0 2px #fbfbf4;
+  animation: unreadPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes unreadPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px #fbfbf4, 0 0 0 2px rgba(59, 140, 242, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 2px #fbfbf4, 0 0 0 6px rgba(59, 140, 242, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unreadDot {
+    animation: none;
+  }
+}

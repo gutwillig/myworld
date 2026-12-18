@@ -7,8 +7,12 @@ const SCREEN = "#232742";
 const HEART = ["01010", "11111", "11111", "01110", "00100"];
 
 /** Arcade: the building is a giant arcade cabinet with a joystick, buttons and a lit marquee. */
+/** The cabinet read too big next to its neighbors; it's built full size and shrunk around its base. */
+const SHRINK = 0.7;
+const PAD_TOP = 0.05;
+
 export const arcade: KitBuilder = (ctx) => {
-  const g = group(lotPad(ctx, 0.9), box(ctx, CABINET, [0.84, 0.5, 0.66], [0, 0.05, -0.12]));
+  const g = group(box(ctx, CABINET, [0.84, 0.5, 0.66], [0, 0.05, -0.12]));
   // Way in.
   g.add(box(ctx, C.lit, [0.24, 0.3, 0.03], [0, 0.05, 0.215], { emissive: true }));
   for (const x of [-0.27, 0.27]) g.add(box(ctx, ctx.accent, [0.1, 0.16, 0.03], [x, 0.14, 0.215], { emissive: true }));
@@ -35,5 +39,7 @@ export const arcade: KitBuilder = (ctx) => {
   // Giant coin out front.
   g.add(roundel(ctx, "#E3B04B", 0.12, [0.62, 0.17, 0.4]));
   g.add(box(ctx, "#F6D98A", [0.03, 0.12, 0.02], [0.62, 0.11, 0.42]));
-  return { group: g, height: 1.72 };
+  g.scale.setScalar(SHRINK);
+  g.position.y = PAD_TOP * (1 - SHRINK);
+  return { group: group(lotPad(ctx, 0.9), g), height: PAD_TOP + (1.72 - PAD_TOP) * SHRINK };
 };
