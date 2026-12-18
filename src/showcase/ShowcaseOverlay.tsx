@@ -37,7 +37,8 @@ export const ShowcaseOverlay = memo(function ShowcaseOverlay({
   const showcase = building.showcase;
   const video = videoOf(building);
   const launch = launchOf(building);
-  if (!showcase && !video && !launch) return null;
+  // Owners edit plain buildings in the panel; visitors still get this card, just without media.
+  if (!showcase && !video && !launch && canEdit) return null;
   const isVideoLink = (url: string) => !!parseVideo(url);
 
   return (

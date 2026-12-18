@@ -92,7 +92,8 @@ export default function WorldPage() {
 
   const building = travel ? null : (world.buildings.find((b) => b.id === selectedId) ?? null);
   const panelOpen = !!building;
-  const showPanel = !!building && (!hasExperience(building) || editOverride);
+  // The edit panel is the owner's; visitors always get the read-only card, media or not.
+  const showPanel = !!building && isHome && (!hasExperience(building) || editOverride);
 
   // A new selection opens the showcase again, not the panel.
   useEffect(() => {
