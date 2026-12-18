@@ -1,18 +1,18 @@
 .sign {
   font-family: var(--font-ui);
-  font-size: 14px;
+  /* Resting signs stay small and quiet so the buildings lead; hover grows the full card. */
+  font-size: 11.5px;
   font-weight: 650;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.005em;
   color: var(--ink);
   white-space: nowrap;
-  padding: 8px 16px 9px;
+  padding: 4px 10px 5px;
   border-radius: 999px;
-  background: rgba(251, 251, 244, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(251, 251, 244, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.7);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.8) inset,
-    0 6px 16px -6px rgba(46, 74, 59, 0.35),
-    0 1px 2px rgba(46, 74, 59, 0.12);
+    0 3px 8px -4px rgba(46, 74, 59, 0.3),
+    0 1px 1px rgba(46, 74, 59, 0.08);
   cursor: pointer;
   user-select: none;
   transition:
@@ -83,12 +83,12 @@
   content: "";
   position: absolute;
   left: 50%;
-  bottom: -5px;
-  width: 9px;
-  height: 9px;
+  bottom: -3.5px;
+  width: 6px;
+  height: 6px;
   background: inherit;
-  border-right: 1px solid rgba(255, 255, 255, 0.9);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.9);
+  border-right: 1px solid rgba(255, 255, 255, 0.7);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.7);
   transform: translateX(-50%) rotate(45deg);
   border-bottom-right-radius: 2px;
 }
@@ -104,6 +104,7 @@
 
 .signHover {
   background: #ffffff;
+  font-size: 14px;
   transform: translateY(-6px);
   border-radius: 16px;
   padding: 11px 18px 11px;
@@ -124,7 +125,7 @@
 }
 
 .signPast {
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 600;
   color: #6c7a6f;
   background: rgba(244, 239, 228, 0.88);

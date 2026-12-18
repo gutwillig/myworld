@@ -426,7 +426,7 @@ export const PlacedBuilding = memo(function PlacedBuilding({ building, terrain, 
                   {news && <span className={styles.signNew}>New · </span>}
                   {meta}
                 </span>
-                {!touring && <span className={styles.signHint}>{enterOnClick ? "Click to step into the plaza" : kid ? "Click to open · drag around the plaza" : "Click to open · drag to move"}</span>}
+                {!touring && <span className={styles.signHint}>{enterOnClick ? "Click to step into the plaza" : !editable ? "Click to open" : kid ? "Click to open · drag around the plaza" : "Click to open · drag to move"}</span>}
               </span>
             </button>
           </SceneLabel>
