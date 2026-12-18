@@ -24,6 +24,7 @@ import { Museum } from "./Museum";
 import { MUSEUM_MODE } from "@/museum/flag";
 import { Realms } from "./Realms";
 import { TownCenter } from "./TownCenter";
+import { Breakers } from "./Breakers";
 import { Terrain } from "./Terrain";
 import { Keepsakes, keepsakeClearings, useKeepsakeSpots } from "./Keepsakes";
 import { type Clearing, Trees } from "./Trees";
@@ -209,6 +210,7 @@ const Island = memo(function Island({ worldId, index }: { worldId: string; index
           <PlacementGhost terrain={world.terrain} />
         </>
       )}
+      {isCurrent && !traveling && terrainProfile(world.terrain).shore && <Breakers terrain={world.terrain} />}
       {terrainProfile(world.terrain).shore ? <Dock /> : <Airstrip seed={world.id} />}
       <IslandFlag world={world} isHome={isHome} />
     </group>
