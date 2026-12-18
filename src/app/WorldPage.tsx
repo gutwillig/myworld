@@ -9,7 +9,10 @@ import { BuildingPanel } from "@/panel/BuildingPanel";
 import { ShowcaseOverlay } from "@/showcase/ShowcaseOverlay";
 import { hasExperience } from "@/showcase/media";
 import type { Link, Status } from "@/store/types";
-import { getWorldBySlug, useWorldStore } from "@/store/world";
+import { getWorldBySlug, slugify, useWorldStore } from "@/store/world";
+import { CONNECTIONS } from "@/connections/flag";
+import { takeClaim } from "@/connections/claim";
+import { clearColleagues } from "@/connections/lookup";
 import { worldForResident } from "@/visit/residents";
 import { NewsStack } from "@/updates/NewsStack";
 import { clientsOf, focusOf } from "@/grid/plaza";
@@ -167,6 +170,26 @@ export default function WorldPage() {
   useEffect(() => {
     if (landings > 0) setTourRun((n) => n + 1);
   }, [landings]);
+
+  // "I worked here" on someone else's building: once you're home (or have just made your world),
+  // the building rises in your town, and the two of you share it.
+  useEffect(() => {
+    if (!CONNECTIONS || !isHome || !started || travel || arriving) return;
+    const c = takeClaim();
+    if (!c) return;
+    const store = useWorldStore.getState();
+    if (store.world.buildings.some((b) => b.slug === slugify(c.name))) {
+      toast(`${c.name} is already in your world, so you and ${c.fromOwner} are connected.`);
+      return;
+    }
+    const res = store.addBuilding({ name: c.name, type: c.type, status: c.status });
+    if (!res.ok) {
+      toast(`Couldn\u2019t find a spot for ${c.name}: ${res.reason}`);
+      return;
+    }
+    clearColleagues();
+    toast(c.status === "past" ? `${c.name} is in your museum now. You and ${c.fromOwner} are connected.` : `${c.name} just went up in your town. You and ${c.fromOwner} are connected.`);
+  }, [isHome, started, travel, arriving]);
 
   // A short welcome after docking.
   const [arrived, setArrived] = useState<string | null>(null);

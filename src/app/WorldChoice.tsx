@@ -7,6 +7,8 @@ import { ArrowRight, Building2, Plane, Landmark } from "lucide-react";
 import { AuthModal } from "./AuthModal";
 import { Brand } from "./Brand";
 import landing from "./landing.module.css";
+import { peekClaim } from "@/connections/claim";
+import connections from "@/connections/connections.module.css";
 import styles from "./worldChoice.module.css";
 
 /** Tiny flat-shaded postcard of a beach town: sun, water, a sand spit, one pine. */
@@ -161,6 +163,8 @@ const POINTS = [
 /** First thing a newcomer sees: what myworld is, a look at one, then their name. */
 function Landing({ name, setName, onSubmit }: { name: string; setName: (v: string) => void; onSubmit: (e: React.FormEvent) => void }) {
   const [signIn, setSignIn] = useState(false);
+  // Came from "I worked here" on someone's building: that building is waiting for your world.
+  const [claim] = useState(() => peekClaim());
   return (
     <div className={landing.root} role="dialog" aria-label="Welcome to myworld">
       <header className={landing.top}>
@@ -172,6 +176,9 @@ function Landing({ name, setName, onSubmit }: { name: string; setName: (v: strin
 
       <main className={landing.hero}>
         <div className={landing.copy}>
+          {claim && (
+            <span className={connections.waiting}>{`${claim.name} is waiting for your world, next to ${claim.fromOwner}\u2019s.`}</span>
+          )}
           <p className={landing.eyebrow}>Build in public, like never before</p>
           <h1 className={landing.title}>
             All your work,

@@ -4,6 +4,7 @@ import { BuildingIcon } from "@/buildings/BuildingIcon";
 import { buildingAccent } from "@/buildings/kit";
 import { typeLabel } from "@/buildings/suggest";
 import type { Building, Showcase } from "@/store/types";
+import { AlsoHere } from "@/connections/AlsoHere";
 import { UpdatesField } from "@/updates/UpdatesField";
 import { launchOf, parseVideo, videoOf, ytEmbedUrl, ytThumb, type Embed } from "./media";
 import styles from "./showcase.module.css";
@@ -102,6 +103,8 @@ export const ShowcaseOverlay = memo(function ShowcaseOverlay({
             <UpdatesField building={building} limit={2} />
           </div>
         )}
+
+        <AlsoHere building={building} />
       </article>
     </div>
   );
