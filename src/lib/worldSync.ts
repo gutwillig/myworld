@@ -190,6 +190,12 @@ async function freeSlug(slug: string, worldId: string): Promise<string> {
   return next;
 }
 
+/** The address a world has on the server right now. */
+export async function loadSlug(worldId: string): Promise<string | null> {
+  const { data } = await supabase.from("worlds").select("slug").eq("id", worldId).maybeSingle();
+  return (data?.slug as string | undefined) ?? null;
+}
+
 /** Saves a world, whose IDs must be UUIDs. Returns the address it ended up with: if someone has it already, the next free one. */
 export async function saveWorld(world: World, userId: string): Promise<{ error: Error | null; slug: string; savedAt?: string }> {
   let worldToSave = world;

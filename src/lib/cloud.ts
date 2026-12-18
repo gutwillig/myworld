@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import { create } from "zustand";
 import { useWorldStore } from "@/store/world";
 import type { World } from "@/store/types";
-import { isUnfinished, loadUserWorld, migrateToUUIDs, saveWorld, syncFingerprint } from "./worldSync";
+import { isUnfinished, loadSlug, loadUserWorld, migrateToUUIDs, saveWorld, syncFingerprint } from "./worldSync";
 
 /**
  * Whether we know what the signed-in account already has saved. Nothing is saved until we do,
@@ -16,7 +16,7 @@ export const useCloud = create<{ status: CloudStatus }>(() => ({ status: "idle" 
  * apart from newer ones made on another device.
  */
 const SYNC_KEY = "myworld.synced";
-type Synced = { id: string; savedAt?: string; hash: string };
+type Synced = { id: string; savedAt?: string; hash: string; slug?: string };
 
 const hashOf = (world: World): string => {
   let h = 5381;
@@ -34,7 +34,7 @@ const readSynced = (): Synced | null => {
 const markSynced = (world: World, savedAt?: string) => {
   lastSaved = syncFingerprint(world);
   try {
-    localStorage.setItem(SYNC_KEY, JSON.stringify({ id: world.id, savedAt, hash: hashOf(world) } satisfies Synced));
+    localStorage.setItem(SYNC_KEY, JSON.stringify({ id: world.id, savedAt, hash: hashOf(world), slug: world.slug } satisfies Synced));
   } catch {
     /* Storage full or blocked: next visit just can't tell, and keeps the local copy. */
   }
@@ -43,6 +43,11 @@ const markSynced = (world: World, savedAt?: string) => {
 let checkedFor: string | null = null;
 let lastSaved: string | null = null;
 let hadCloudWorld = false;
+/**
+ * The address the server last gave us. While ours still matches it, nobody has renamed the world here,
+ * so if the server's has changed since, the server is right: an open tab must never put an old one back.
+ */
+let cloudSlug: string | null = null;
 /** Saves run one at a time, so two can't interleave their deletes and inserts. */
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -74,7 +79,13 @@ async function check(userId: string): Promise<Error | null> {
       if (synced.savedAt !== savedAt) store.adoptHome(cloud, { keepOld: false, started: true });
       markSynced(home(), savedAt);
     }
-    // Otherwise there are unsaved edits here, which are about to be saved.
+    // Otherwise there are unsaved edits here, which are about to be saved, under the address it has now.
+    const renamedHere = !!synced?.slug && synced.id === local.id && synced.slug !== local.slug;
+    if (!renamedHere && home().slug !== cloud.slug) {
+      const saved = syncFingerprint(home()) === lastSaved;
+      store.setHomeSlug(cloud.slug);
+      if (saved) lastSaved = syncFingerprint(home());
+    }
   } else if (cloud) {
     if (store.started && !cloud.buildings.length) {
       // The account only has an empty shell: what's here becomes its world.
@@ -87,6 +98,7 @@ async function check(userId: string): Promise<Error | null> {
     }
   }
   hadCloudWorld = !!cloud;
+  cloudSlug = cloud?.slug ?? null;
   checkedFor = userId;
   useCloud.setState({ status: "ready" });
   return null;
@@ -100,12 +112,17 @@ async function run(userId: string, force: boolean): Promise<{ error: Error | nul
 
   const migrated = migrateToUUIDs(home());
   if (migrated) useWorldStore.getState().adoptHome(migrated, { keepOld: false, started: true });
+  if (!force && syncFingerprint(home()) === lastSaved) return { error: null, slug: home().slug };
+  if (cloudSlug && home().slug === cloudSlug) {
+    const now = await loadSlug(home().id);
+    if (now && now !== home().slug) useWorldStore.getState().setHomeSlug(now);
+  }
   const world = home();
-  if (!force && syncFingerprint(world) === lastSaved) return { error: null, slug: world.slug };
 
   const { error, slug, savedAt } = await saveWorld(world, userId);
   if (error) return { error };
   markSynced({ ...world, slug }, savedAt);
+  cloudSlug = slug;
   // Someone else had the address: use the one we got, unless it was renamed again meanwhile.
   if (slug !== world.slug && home().id === world.id && home().slug === world.slug) useWorldStore.getState().setHomeSlug(slug);
   if (!hadCloudWorld) {
@@ -127,5 +144,6 @@ export function forgetCloud() {
   checkedFor = null;
   lastSaved = null;
   hadCloudWorld = false;
+  cloudSlug = null;
   useCloud.setState({ status: "idle" });
 }

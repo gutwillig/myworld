@@ -154,7 +154,7 @@ function NewWorld({ suggestedName }: { suggestedName: string }) {
 }
 
 /** A world people can wander through to see what one looks like. */
-const EXAMPLE_WORLD = "/w/alex";
+const EXAMPLE_WORLD = "/w/alex-2";
 
 const POINTS = [
   { icon: Building2, title: "Everything you do gets a building", line: "Your job, side projects, clients and hobbies each rise at the end of a road." },
