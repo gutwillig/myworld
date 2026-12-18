@@ -128,7 +128,7 @@ const Island = memo(function Island({ worldId, index }: { worldId: string; index
   const isCurrent = useWorldStore((s) => s.currentId === worldId);
   const isHome = useWorldStore((s) => s.homeId === worldId);
   const epoch = useWorldStore((s) => s.epoch);
-  const traveling = useFx((s) => !!s.travel);
+  const traveling = useFx((s) => !!s.travel || !!s.arrival);
   const off = seaOffset(index);
   const view = useMemo(() => (world && MUSEUM_MODE ? museumView(world) : world), [world]);
   const pastCount = world ? world.buildings.filter((b) => b.status === "past" && !b.parentId).length : 0;

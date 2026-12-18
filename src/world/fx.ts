@@ -10,6 +10,8 @@ export type LeaveKind = "demolish" | "sink";
 
 /** A ferry ride between two worlds, timed by the renderer. */
 export type Travel = { fromId: string; toId: string; start: number; duration: number; sail: number };
+/** A visitor's first approach: the plane flies in from open sea and ties up at the dock. */
+export type Arrival = { start: number; duration: number };
 
 /** The building the prompt bar is about to build, previewed as a ghost on a lot. */
 export type Placement = { name: string; type: BuildingType; hex: Hex; district?: "side" | "fun" };
@@ -66,6 +68,12 @@ type FxState = {
   travel: Travel | null;
   startTravel: (fromId: string, toId: string, sailSeconds: number) => void;
   endTravel: () => void;
+  arrival: Arrival | null;
+  startArrival: () => void;
+  /** `landed` is true when the plane docked on its own, false when the visitor skipped ahead. */
+  endArrival: (landed: boolean) => void;
+  /** Counts arrivals that played all the way to the dock, so the page can start the tour. */
+  landings: number;
   selectedId: string | null;
   hoveredId: string | null;
   leaving: Record<string, { kind: LeaveKind; at: number }>;
@@ -127,6 +135,10 @@ export const useFx = create<FxState>()((set) => ({
       visit: null,
     }),
   endTravel: () => set({ travel: null }),
+  arrival: null,
+  startArrival: () => set({ arrival: { start: performance.now(), duration: ARRIVAL_SECONDS }, selectedId: null, hoveredId: null }),
+  endArrival: (landed) => set((s) => (s.arrival ? { arrival: null, landings: s.landings + (landed ? 1 : 0) } : {})),
+  landings: 0,
   selectedId: null,
   hoveredId: null,
   leaving: {},
@@ -185,6 +197,15 @@ export const TIMING = {
 /** Seconds of zoom-out before the boat leaves, and of zoom-in after it docks. */
 export const TRAVEL_LEAD = 0.8;
 export const TRAVEL_TAIL = 1.2;
+
+/** Seconds of the fly-in, from the first glimpse of the plane to tied up at the dock. */
+export const ARRIVAL_SECONDS = 6;
+
+/** Progress through the fly-in, 0..1. */
+export function arrivalFrame(a: Arrival, now: number): { p: number; done: boolean } {
+  const p = clamp01((now - a.start) / 1000 / a.duration);
+  return { p, done: p >= 1 };
+}
 
 const smooth = (a: number, b: number, x: number): number => {
   const t = clamp01((x - a) / (b - a));

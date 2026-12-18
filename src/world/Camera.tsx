@@ -2,14 +2,16 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { routeAt, seaOffset } from "@/grid/archipelago";
-import { tripRoute } from "./Voyage";
+import { approachAt, tripRoute } from "./Voyage";
 import { hexToWorld } from "@/grid/hex";
 import { useWorldStore } from "@/store/world";
 import { dragState } from "./dragState";
-import { clamp01, easeInOutCubic, travelFrame, useFx } from "./fx";
+import { arrivalFrame, clamp01, easeInOutCubic, travelFrame, useFx } from "./fx";
 import { cameraFocus } from "./Voyage";
 import { PLAZA_ZOOM, focusOf } from "@/grid/plaza";
 
+/** How far out the fly-in starts (fraction of normal zoom). */
+const ARRIVAL_ZOOM = 0.3;
 /** How far the camera pulls back mid-voyage (fraction of normal zoom). */
 const SEA_ZOOM = 0.42;
 
@@ -71,6 +73,10 @@ export function CameraRig({ panelOpen }: { panelOpen: boolean }) {
     tourZoom: 1,
     /** 0..1 spring: 1 while a plaza sub-building is spotlighted, driving the low tour angle. */
     tourLow: 0,
+    /** Zoom factor from the fly-in; springs back to 1 if the visitor skips ahead. */
+    arriveZoom: 1,
+    /** The fly-in whose clock has been started on a drawn frame (loading can eat the first second). */
+    arrivalSeen: null as object | null,
   });
 
   useEffect(() => {
@@ -258,7 +264,29 @@ export function CameraRig({ panelOpen }: { panelOpen: boolean }) {
       s.lastWorld = store.currentId;
     }
     if (snap) s.target.copy(goal);
-    if (!travel) {
+    const arrival = travel ? null : useFx.getState().arrival;
+    if (arrival) {
+      // Fly-in: start out at sea between the plane and the island, then drift in onto the town.
+      if (s.arrivalSeen !== arrival) {
+        s.arrivalSeen = arrival;
+        arrival.start = performance.now();
+      }
+      const f = arrivalFrame(arrival, performance.now());
+      const a = approachAt(store.world.terrain, f.p);
+      const blend = 0.35 + 0.65 * easeInOutCubic(clamp01((f.p - 0.1) / 0.9));
+      s.target.set(
+        THREE.MathUtils.lerp(here.x + a.x, goal.x, blend),
+        0,
+        THREE.MathUtils.lerp(here.z + a.z, goal.z, blend),
+      );
+      s.arriveZoom = THREE.MathUtils.lerp(ARRIVAL_ZOOM, 1, easeInOutCubic(f.p));
+      s.introStart = -1e9;
+      if (f.done) useFx.getState().endArrival(true);
+    } else {
+      s.arriveZoom += (1 - s.arriveZoom) * Math.min(1, dt * 3);
+    }
+    seaZoom *= s.arriveZoom;
+    if (!travel && !arrival) {
       const moving = s.plaza > 0.002 && s.plaza < 0.995;
       s.target.lerp(goal, Math.min(1, dt * (moving ? 2.4 : 4)));
     }

@@ -34,6 +34,20 @@ import styles from "./world.module.css";
 
 const WorldScene = lazy(() => import("@/world/WorldScene"));
 const TIP_KEY = "myworld.tip.move";
+const FLY_IN_KEY = "myworld.flyin.";
+
+/** A visitor sees the fly-in once per browser session per world, and never with reduced motion. */
+function shouldFlyIn(slug: string): boolean {
+  try {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+    if (new URLSearchParams(window.location.search).has("nofly")) return false;
+    if (sessionStorage.getItem(FLY_IN_KEY + slug)) return false;
+    sessionStorage.setItem(FLY_IN_KEY + slug, "1");
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** The world route: full-bleed scene, brand, corner menu, prompt dock and the building panel. */
 export default function WorldPage() {
@@ -120,6 +134,7 @@ export default function WorldPage() {
     if (firstVisit.current) {
       firstVisit.current = false;
       store.visit(targetId);
+      if (worldSlug && targetId !== store.homeId && shouldFlyIn(worldSlug)) useFx.getState().startArrival();
       return;
     }
     if (travel || targetId === store.currentId) return;
@@ -128,6 +143,26 @@ export default function WorldPage() {
     const sail = Math.min(6, Math.max(2.8, routeLength(ferryRoute(from, to)) / 13));
     useFx.getState().startTravel(store.currentId, targetId, sail);
   }, [targetId, travel, currentId, navigate]);
+
+  // The fly-in: any click, key or scroll skips to the town; landing on its own starts the tour.
+  const arriving = useFx((s) => !!s.arrival);
+  const landings = useFx((s) => s.landings);
+  useEffect(() => {
+    if (!arriving) return;
+    const skip = () => useFx.getState().endArrival(false);
+    const opts = { capture: true, once: true } as const;
+    window.addEventListener("pointerdown", skip, opts);
+    window.addEventListener("keydown", skip, opts);
+    window.addEventListener("wheel", skip, opts);
+    return () => {
+      window.removeEventListener("pointerdown", skip, opts);
+      window.removeEventListener("keydown", skip, opts);
+      window.removeEventListener("wheel", skip, opts);
+    };
+  }, [arriving]);
+  useEffect(() => {
+    if (landings > 0) setTourRun((n) => n + 1);
+  }, [landings]);
 
   // A short welcome after docking.
   const [arrived, setArrived] = useState<string | null>(null);
@@ -409,7 +444,7 @@ export default function WorldPage() {
         />
       )}
 
-      <Tour restart={tourRun} onActiveChange={setTouring} />
+      <Tour restart={tourRun} onActiveChange={setTouring} hold={arriving} />
 
       <MuseumOverlay />
 

@@ -81,10 +81,12 @@ type Props = {
   /** Bumped by the header's Tour button: starts the tour over from the first stop. */
   restart: number;
   onActiveChange: (active: boolean) => void;
+  /** While the visitor's plane is flying in, the tour stays out of sight. */
+  hold?: boolean;
 };
 
 /** Guided tour of a world: a start screen, then stop by stop, building by building. */
-export function Tour({ restart, onActiveChange }: Props) {
+export function Tour({ restart, onActiveChange, hold = false }: Props) {
   const world = useWorldStore((s) => s.world);
   const currentId = useWorldStore((s) => s.currentId);
   const selectedId = useFx((s) => s.selectedId);
@@ -198,7 +200,7 @@ export function Tour({ restart, onActiveChange }: Props) {
   useEffect(() => () => useFx.getState().setTourId(null), []);
 
   useEffect(() => {
-    if (phase === "off" || traveling) return;
+    if (phase === "off" || traveling || hold) return;
     const onKey = (e: KeyboardEvent) => {
       if (useFx.getState().selectedId || useMuseum.getState().phase !== "off") return;
       const t = e.target as HTMLElement | null;
@@ -238,9 +240,9 @@ export function Tour({ restart, onActiveChange }: Props) {
     // Capture phase: the tour owns the arrow keys, so a scrapbook in the panel doesn't flip too.
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [phase, traveling, begin, next, back, exit]);
+  }, [phase, traveling, hold, begin, next, back, exit]);
 
-  if (phase === "off" || traveling) return null;
+  if (phase === "off" || traveling || hold) return null;
 
   if (phase === "start") {
     return (
