@@ -21,5 +21,18 @@
       "path": "/api/keepalive",
       "schedule": "0 15 * * *"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path((?!api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "myworld-bay.vercel.app"
+        }
+      ],
+      "destination": "https://www.seemy.world/:path",
+      "permanent": true
+    }
   ]
 }
