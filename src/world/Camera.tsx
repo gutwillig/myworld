@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { routeAt, seaOffset } from "@/grid/archipelago";
@@ -6,12 +6,19 @@ import { approachAt, tripRoute } from "./Voyage";
 import { hexToWorld } from "@/grid/hex";
 import { useWorldStore } from "@/store/world";
 import { dragState } from "./dragState";
-import { arrivalFrame, clamp01, easeInOutCubic, travelFrame, useFx } from "./fx";
+import { FLY, arrivalFrame, clamp01, easeInOutCubic, travelFrame, useFx } from "./fx";
 import { cameraFocus } from "./Voyage";
 import { PLAZA_ZOOM, focusOf } from "@/grid/plaza";
 
-/** How far out the fly-in starts (fraction of normal zoom). */
-const ARRIVAL_ZOOM = 0.3;
+/** How far out the map view is when the fly-in hands over to it (fraction of normal zoom). */
+const LANDING_ZOOM = 0.55;
+/** First-person field of view, and the near-flat one the pull-back ends on before the cut. */
+const FP_FOV = 55;
+const FLAT_FOV = 2.2;
+const smoothstep = (a: number, b: number, x: number): number => {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
 /** How far the camera pulls back mid-voyage (fraction of normal zoom). */
 const SEA_ZOOM = 0.42;
 
@@ -45,6 +52,11 @@ const TOUR_ZOOM_HQ = 0.9;
  */
 export function CameraRig({ panelOpen }: { panelOpen: boolean }) {
   const { camera, gl, size } = useThree();
+  const set = useThree((st) => st.set);
+  const get = useThree((st) => st.get);
+  /** The map camera. The fly-in borrows a perspective one, so hold on to this one. */
+  const orthoCam = useRef(camera as THREE.OrthographicCamera);
+  const persp = useMemo(() => new THREE.PerspectiveCamera(FP_FOV, 1, 0.3, 1000), []);
   const epoch = useWorldStore((s) => s.epoch);
   const state = useRef({
     zoom: 1,
@@ -148,7 +160,7 @@ export function CameraRig({ panelOpen }: { panelOpen: boolean }) {
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 1 / 20);
     const s = state.current;
-    const cam = camera as THREE.OrthographicCamera;
+    const cam = orthoCam.current;
 
     if (!s.dragging) {
       // Critically-damped-ish spring back to 0.
@@ -265,22 +277,24 @@ export function CameraRig({ panelOpen }: { panelOpen: boolean }) {
     }
     if (snap) s.target.copy(goal);
     const arrival = travel ? null : useFx.getState().arrival;
+    let fp: { p: number; a: ReturnType<typeof approachAt> } | null = null;
     if (arrival) {
-      // Fly-in: start out at sea between the plane and the island, then drift in onto the town.
       if (s.arrivalSeen !== arrival) {
+        // Loading can eat the first second, so the clock starts on the first drawn frame.
         s.arrivalSeen = arrival;
         arrival.start = performance.now();
       }
       const f = arrivalFrame(arrival, performance.now());
-      const a = approachAt(store.world.terrain, f.p);
-      const blend = 0.35 + 0.65 * easeInOutCubic(clamp01((f.p - 0.1) / 0.9));
-      s.target.set(
-        THREE.MathUtils.lerp(here.x + a.x, goal.x, blend),
-        0,
-        THREE.MathUtils.lerp(here.z + a.z, goal.z, blend),
-      );
-      s.arriveZoom = THREE.MathUtils.lerp(ARRIVAL_ZOOM, 1, easeInOutCubic(f.p));
+      const terrain = store.world.terrain;
+      const hand = approachAt(terrain, FLY.thirdPerson);
+      const q = clamp01((f.p - FLY.thirdPerson) / (1 - FLY.thirdPerson));
+      // Map view: frame the plane and the island together, then settle onto the town as it lands.
+      const plane = f.p < FLY.thirdPerson ? hand : approachAt(terrain, f.p);
+      const blend = 0.55 + 0.45 * easeInOutCubic(q);
+      s.target.set(THREE.MathUtils.lerp(here.x + plane.x, goal.x, blend), 0, THREE.MathUtils.lerp(here.z + plane.z, goal.z, blend));
+      s.arriveZoom = THREE.MathUtils.lerp(LANDING_ZOOM, 1, easeInOutCubic(q));
       s.introStart = -1e9;
+      if (f.p < FLY.thirdPerson) fp = { p: f.p, a: approachAt(terrain, f.p) };
       if (f.done) useFx.getState().endArrival(true);
     } else {
       s.arriveZoom += (1 - s.arriveZoom) * Math.min(1, dt * 3);
@@ -303,6 +317,45 @@ export function CameraRig({ panelOpen }: { panelOpen: boolean }) {
     if (Math.abs(cam.zoom - z) > 1e-4) {
       cam.zoom = z;
       cam.updateProjectionMatrix();
+    }
+
+    // Fly-in, first person: ride behind the plane, then pull back while the lens narrows until the
+    // view is all but flat and lines up with the map camera, and cut to it.
+    if (fp) {
+      const here2 = seaOffset(store.order.indexOf(store.currentId));
+      const { a, p } = fp;
+      const plane = new THREE.Vector3(here2.x + a.x, a.y, here2.z + a.z);
+      const head = new THREE.Vector3(a.dir.x, 0, a.dir.z);
+      const chase = plane.clone().addScaledVector(head, -3.1).add(new THREE.Vector3(0, 1.0, 0));
+      // Up in the sky the nose sits a touch high so you see blue; out of the cloud it dips toward the sea.
+      const tilt = THREE.MathUtils.lerp(2.2, -1.6, smoothstep(FLY.cloudFull, FLY.cloudOut, p));
+      const ahead = plane.clone().addScaledVector(head, 12).add(new THREE.Vector3(0, tilt, 0));
+      const look = ahead.lerp(new THREE.Vector3(here2.x, 0.5, here2.z), 0.55 * smoothstep(FLY.cloudOut - 0.04, FLY.handoff, p));
+      const k = easeInOutCubic(clamp01((p - FLY.handoff) / (FLY.thirdPerson - FLY.handoff)));
+      // Tall phone screens get a wider lens so the plane doesn't fill the whole width.
+      const fpFov = size.width < size.height ? 74 : FP_FOV;
+      const fov = Math.exp(THREE.MathUtils.lerp(Math.log(fpFov), Math.log(FLAT_FOV), k));
+      const half = (deg: number) => Math.tan((deg * DEG) / 2);
+      const d0 = chase.distanceTo(look);
+      const v0 = 2 * d0 * half(fpFov);
+      const v1 = size.height / cam.zoom;
+      const view = Math.exp(THREE.MathUtils.lerp(Math.log(v0), Math.log(v1), k));
+      const dist = view / (2 * half(fov));
+      const mapDir = new THREE.Vector3(Math.sin(az) * Math.cos(elev), Math.sin(elev), Math.cos(az) * Math.cos(elev));
+      const dir = chase.clone().sub(look).normalize().lerp(mapDir, k).normalize();
+      const aim = look.clone().lerp(s.target, k);
+      persp.fov = fov;
+      persp.aspect = size.width / size.height;
+      persp.near = Math.max(0.2, dist - 80);
+      persp.far = dist + 600;
+      persp.updateProjectionMatrix();
+      persp.position.copy(aim).addScaledVector(dir, dist);
+      persp.up.set(0, 1, 0);
+      persp.lookAt(aim);
+      persp.rotateZ(-a.roll * 0.45 * (1 - k));
+      if (get().camera !== persp) set({ camera: persp });
+    } else if (get().camera !== cam) {
+      set({ camera: cam });
     }
   });
 

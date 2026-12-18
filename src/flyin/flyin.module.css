@@ -1,0 +1,56 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 40;
+}
+
+.puff {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 22vmax;
+  height: 12vmax;
+  border-radius: 50%;
+  opacity: 0;
+  background:
+    radial-gradient(closest-side at 35% 60%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 100%),
+    radial-gradient(closest-side at 62% 45%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 100%),
+    radial-gradient(closest-side at 50% 70%, rgba(250, 252, 255, 0.85), rgba(255, 255, 255, 0) 100%);
+  filter: blur(6px);
+  will-change: transform, opacity;
+}
+
+/* The cloud bank: soft white with a few brighter billows, filling the screen. */
+.wall {
+  position: absolute;
+  inset: -20%;
+  opacity: 0;
+  background:
+    radial-gradient(40% 35% at 30% 40%, #ffffff, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(45% 40% at 70% 55%, #ffffff, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(35% 30% at 50% 25%, #fbfdff, rgba(255, 255, 255, 0) 70%),
+    rgba(246, 249, 250, 0.96);
+  will-change: transform, opacity;
+}
+
+.skip {
+  position: absolute;
+  right: 20px;
+  bottom: 24px;
+  pointer-events: auto;
+  font: 650 13px/1 var(--font-ui);
+  color: var(--ink);
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: rgba(251, 251, 244, 0.85);
+  box-shadow: 0 6px 16px -8px rgba(46, 74, 59, 0.4);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.skip:hover {
+  background: #ffffff;
+}

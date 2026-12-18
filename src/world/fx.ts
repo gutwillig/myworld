@@ -198,8 +198,25 @@ export const TIMING = {
 export const TRAVEL_LEAD = 0.8;
 export const TRAVEL_TAIL = 1.2;
 
-/** Seconds of the fly-in, from the first glimpse of the plane to tied up at the dock. */
-export const ARRIVAL_SECONDS = 6;
+/** Seconds of the fly-in, from blue sky to tied up at the dock. */
+export const ARRIVAL_SECONDS = 8.5;
+
+/**
+ * The fly-in's beats, as fractions of ARRIVAL_SECONDS. First person behind the plane through blue
+ * sky, into a cloud (the island appears while we're inside it), out over the island, then the
+ * camera pulls back into the usual view and watches the plane land.
+ */
+export const FLY = {
+  cloudIn: 0.15,
+  cloudFull: 0.21,
+  /** Inside the cloud: the island is drawn from here on. */
+  reveal: 0.23,
+  cloudOut: 0.33,
+  /** First person starts pulling back into the map view. */
+  handoff: 0.44,
+  /** Map view from here: the plane lands. */
+  thirdPerson: 0.62,
+} as const;
 
 /** Progress through the fly-in, 0..1. */
 export function arrivalFrame(a: Arrival, now: number): { p: number; done: boolean } {

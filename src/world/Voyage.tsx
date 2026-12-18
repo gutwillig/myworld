@@ -5,7 +5,7 @@ import { AIRSTRIP, COAST, DOCK, type Route, SHORE, ferryRoute, routeAt, seaOffse
 import { terrainProfile } from "@/grid/terrainProfile";
 import type { Terrain } from "@/store/types";
 import { useWorldStore } from "@/store/world";
-import { arrivalFrame, travelFrame, useFx } from "./fx";
+import { ARRIVAL_SECONDS, FLY, arrivalFrame, travelFrame, useFx } from "./fx";
 import { boundaryRadii, radiusAt } from "./islandShape";
 
 const WATER_Y = terrainProfile("beach").waterY;
@@ -119,43 +119,92 @@ const altitude = (t: number): number => CRUISE * smooth(0.07, 0.32, t) * (1 - sm
 /** Resting height on a world: floats on the water, or wheels on the strip. */
 const restY = (terrain: Terrain | undefined): number => (terrainProfile(terrain ?? "beach").shore ? WATER_Y + 0.02 : STRIP_TOP);
 
-const APPROACH_ALT = 3.4;
-/** Seconds-ish rhythm of the light-aircraft wobble on the way in. */
-const SWAY_RATE = 1.9;
+/** Height the plane cruises at above the clouds, and where it is when the map view takes over. */
+const CRUISE_ALT = 15;
+const HANDOFF_ALT = 5;
+/** Rhythm of the light-aircraft wobble. */
+const SWAY_RATE = 1.7;
 
 /**
- * One frame of the fly-in, island-local: the plane comes in from far out at sea, drifting side to
- * side and rocking its wings like a small plane, touches down and glides up to its stand.
+ * One frame of the fly-in, island-local: the plane comes in high from far out at sea, drifting side
+ * to side and rocking its wings like a small plane, descends, touches down and glides to its stand.
  */
 export function approachAt(terrain: Terrain | undefined, p: number) {
   const shore = terrainProfile(terrain ?? "beach").shore;
   const stand = standFor(terrain);
   const route: Route = {
-    p0: { x: stand.x + COAST.x * 40 - SHORE.x * 24, z: stand.z + COAST.z * 40 - SHORE.z * 24 },
-    p1: { x: stand.x + COAST.x * 26 - SHORE.x * 3, z: stand.z + COAST.z * 26 - SHORE.z * 3 },
-    p2: { x: stand.x + COAST.x * 9, z: stand.z + COAST.z * 9 },
+    p0: { x: stand.x + COAST.x * 80 - SHORE.x * 8, z: stand.z + COAST.z * 80 - SHORE.z * 8 },
+    p1: { x: stand.x + COAST.x * 48 - SHORE.x * 5, z: stand.z + COAST.z * 48 - SHORE.z * 5 },
+    p2: { x: stand.x + COAST.x * 12, z: stand.z + COAST.z * 12 },
     p3: stand,
   };
-  // Eases out: quick across open sea, slowing right down to tie up.
-  const u = 1 - Math.pow(1 - p, 2.2);
+  // Eases out: steady across open sea, slowing right down to tie up.
+  const u = 1 - Math.pow(1 - p, 1.8);
   const at = routeAt(route, u);
-  const touch = shore ? 0.84 : 0.9;
-  const air = 1 - smooth(touch - 0.22, touch, u);
-  const phase = p * 6 * SWAY_RATE;
-  const sway = Math.sin(phase) * 0.8 * air;
+  const touch = shore ? 0.9 : 0.94;
+  const hand = FLY.thirdPerson;
+  const air = 1 - smooth(touch - 0.15, touch, p);
+  const phase = p * ARRIVAL_SECONDS * SWAY_RATE;
+  const sway = Math.sin(phase) * 0.55 * air;
   const x = at.pos.x + at.dir.z * sway;
   const z = at.pos.z - at.dir.x * sway;
-  const alt = APPROACH_ALT * (1 - smooth(0.04, touch, u)) + Math.sin(phase * 1.4) * 0.12 * air;
+  const glide = p < hand ? HANDOFF_ALT + (CRUISE_ALT - HANDOFF_ALT) * (1 - smooth(0.02, hand, p)) : HANDOFF_ALT * (1 - smooth(hand, touch, p));
+  const alt = glide + Math.sin(phase * 1.4) * 0.1 * air;
   return {
     x,
     z,
     y: restY(terrain) + Math.max(0, alt),
+    dir: at.dir,
     yaw: headingToYaw(at.dir.x, at.dir.z),
-    roll: Math.cos(phase) * 0.38 * air,
-    pitch: -0.12 * air * (1 - smooth(touch - 0.08, touch, u)),
+    roll: Math.cos(phase) * 0.3 * air,
+    pitch: -0.1 * air,
     onWater: shore && alt < 0.04,
     moving: p < 0.985,
   };
+}
+
+const SKY_TOP = new THREE.Color("#4FA0DA");
+const SKY_HAZE = new THREE.Color("#CFE6F0");
+const SKY_SEA = new THREE.Color("#5AAFB0");
+
+function skyGeometry(): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, 32, 20);
+  const pos = g.getAttribute("position");
+  const col: number[] = [];
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    if (y >= 0) c.copy(SKY_HAZE).lerp(SKY_TOP, Math.min(1, Math.pow(y, 0.3) * 1.1));
+    else c.copy(SKY_HAZE).lerp(SKY_SEA, Math.min(1, Math.pow(-y, 0.3) * 1.05));
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+
+/** Blue sky over open sea around the first-person camera; fades as the map view takes over. */
+export function SkyDome() {
+  const geo = useMemo(() => skyGeometry(), []);
+  const mesh = useRef<THREE.Mesh>(null);
+  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame(({ camera }) => {
+    const m = mesh.current;
+    const material = mat.current;
+    if (!m || !material) return;
+    const { arrival } = useFx.getState();
+    const p = arrival ? arrivalFrame(arrival, performance.now()).p : 1;
+    const on = !!arrival && p < FLY.thirdPerson && camera instanceof THREE.PerspectiveCamera;
+    m.visible = on;
+    if (!on) return;
+    material.opacity = 1 - smooth(FLY.handoff + 0.04, FLY.thirdPerson - 0.01, p);
+    m.position.copy(camera.position);
+    m.scale.setScalar((camera as THREE.PerspectiveCamera).far * 0.9);
+  });
+  return (
+    <mesh ref={mesh} geometry={geo} renderOrder={-2} visible={false} frustumCulled={false}>
+      <meshBasicMaterial ref={mat} vertexColors side={THREE.BackSide} transparent depthWrite={false} fog={false} toneMapped={false} />
+    </mesh>
+  );
 }
 
 /** The route a trip between two worlds flies, from stand to stand. */
@@ -236,6 +285,8 @@ export function Plane() {
       roll = a.roll;
       moving = a.moving;
       onWater = a.onWater;
+      // The chase camera sits right behind the plane, so keep the nose exactly on course up high.
+      if (arrivalFrame(arrival, now).p < FLY.thirdPerson) yaw.current = a.yaw;
     } else {
       const here = worlds[currentId];
       const home = seaOffset(order.indexOf(currentId));
@@ -475,7 +526,7 @@ export function OpenSea() {
     if (!m || !material) return;
     const { travel, arrival } = useFx.getState();
     const now = performance.now();
-    const want = travel ? travelFrame(travel, now).lift : arrival ? 1 - smooth(0.6, 0.97, arrivalFrame(arrival, now).p) : 0;
+    const want = travel ? travelFrame(travel, now).lift : arrival ? 1 - smooth(0.78, 0.98, arrivalFrame(arrival, now).p) : 0;
     // Rises at once, fades gently, so skipping the fly-in doesn't pop the sea away.
     const lift = want >= shown.current ? want : shown.current + (want - shown.current) * 0.08;
     shown.current = lift < 0.001 ? 0 : lift;

@@ -12,7 +12,7 @@ import { terrainProfile } from "@/grid/terrainProfile";
 import type { Building, World } from "@/store/types";
 import { useWorldStore } from "@/store/world";
 import { CameraRig } from "./Camera";
-import { TIMING, useFx } from "./fx";
+import { FLY, TIMING, arrivalFrame, useFx } from "./fx";
 import { LotMarkers, LotPicker, PlacementGhost } from "./Lots";
 import { BUILDING_SCALE, PlacedBuilding } from "./PlacedBuilding";
 import { wasDrag } from "./dragState";
@@ -27,7 +27,7 @@ import { TownCenter } from "./TownCenter";
 import { Terrain } from "./Terrain";
 import { Keepsakes, keepsakeClearings, useKeepsakeSpots } from "./Keepsakes";
 import { type Clearing, Trees } from "./Trees";
-import { Airstrip, Dock, OpenSea, Plane, RouteLine, cameraFocus } from "./Voyage";
+import { Airstrip, Dock, OpenSea, Plane, RouteLine, SkyDome, cameraFocus } from "./Voyage";
 import styles from "./signs.module.css";
 
 const keyOf = (b: Building) => b.id;
@@ -122,6 +122,21 @@ function IslandFlag({ world, isHome }: { world: World; isHome: boolean }) {
   );
 }
 
+/**
+ * During the fly-in only the island you're flying to is drawn, and only once you're inside the
+ * cloud, so it appears as the cloud clears. Toggles its parent group.
+ */
+function FlyInVisibility({ isCurrent }: { isCurrent: boolean }) {
+  const ref = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const parent = ref.current?.parent;
+    if (!parent) return;
+    const { arrival } = useFx.getState();
+    parent.visible = !arrival || (isCurrent && arrivalFrame(arrival, performance.now()).p >= FLY.reveal);
+  });
+  return <group ref={ref} />;
+}
+
 /** One world: its island, trees, roads, buildings and dock, placed at its spot in the sea. */
 const Island = memo(function Island({ worldId, index }: { worldId: string; index: number }) {
   const world = useWorldStore((s) => s.worlds[worldId]);
@@ -169,6 +184,7 @@ const Island = memo(function Island({ worldId, index }: { worldId: string; index
   if (!world || !view) return null;
   return (
     <group position={[off.x, 0, off.z]}>
+      <FlyInVisibility isCurrent={isCurrent} />
       <Terrain terrain={world.terrain} seed={world.id} />
       <Peaks seed={world.id} terrain={world.terrain} />
       <Trees seed={world.id} terrain={world.terrain} clearings={clearings} />
@@ -233,6 +249,7 @@ export default function WorldScene({ panelOpen }: { panelOpen: boolean }) {
       <LotPicker />
       <Lights />
       <Suspense fallback={null}>
+        <SkyDome />
         <OpenSea />
         <Islands />
         <RouteLine />

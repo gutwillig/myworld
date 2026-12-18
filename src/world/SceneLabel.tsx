@@ -10,6 +10,13 @@ export function setLabelHost(el: HTMLElement | null): void {
   labelHost = el;
 }
 
+/** Hides every scene label at once (the fly-in's first-person stretch), fading them back after. */
+export function setLabelsHidden(hidden: boolean): void {
+  if (!labelHost) return;
+  labelHost.style.transition = "opacity 500ms ease";
+  labelHost.style.opacity = hidden ? "0" : "";
+}
+
 type Props = {
   position: [number, number, number];
   zIndex?: number;
@@ -72,6 +79,16 @@ export function SceneLabel({ position, zIndex = 10, offsetX = 0, interactive = f
   useFrame(({ camera, size }) => {
     const g = anchor.current;
     if (!g || !el) return;
+    // A label on a hidden island (the fly-in only draws the one you're flying to) hides with it.
+    let shown = true;
+    for (let o: THREE.Object3D | null = g; o; o = o.parent) {
+      if (!o.visible) {
+        shown = false;
+        break;
+      }
+    }
+    const vis = shown ? "" : "hidden";
+    if (el.style.visibility !== vis) el.style.visibility = vis;
     tmp.setFromMatrixPosition(g.matrixWorld).project(camera);
     const x = Math.round(((tmp.x + 1) / 2) * size.width * 10) / 10;
     const y = Math.round(((1 - tmp.y) / 2) * size.height * 10) / 10;

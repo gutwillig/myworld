@@ -17,6 +17,7 @@ import plazaStyles from "./plaza.module.css";
 import { VisitPreview } from "@/visit/VisitPreview";
 import { useFx } from "@/world/fx";
 import { setLabelHost } from "@/world/SceneLabel";
+import { FlyInOverlay } from "@/flyin/FlyInOverlay";
 import { useWorldSync } from "@/lib/useWorldSync";
 import { loadWorldBySlug } from "@/lib/worldSync";
 import { useIsMobile } from "@/lib/useIsMobile";
@@ -372,7 +373,9 @@ export default function WorldPage() {
         </div>
       )}
 
-      {!travel && arrived && (
+      {arriving && <FlyInOverlay />}
+
+      {!travel && arrived && !arriving && (
         <div className={neighbors.hud} role="status" key={arrived}>
           <div className={neighbors.hudLabel}>{arrived}</div>
         </div>
