@@ -24,6 +24,16 @@
   ],
   "redirects": [
     {
+      "source": "/w/alex-2",
+      "destination": "/w/alex",
+      "permanent": false
+    },
+    {
+      "source": "/w/alex-2/:rest+",
+      "destination": "/w/alex/:rest+",
+      "permanent": false
+    },
+    {
       "source": "/:path((?!api/).*)",
       "has": [
         {
