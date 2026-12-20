@@ -1,5 +1,6 @@
 import { supabase, type DbWorld, type DbBuilding, type DbBuildingCta, type DbBuildingResident } from "./supabase";
 import type { World, Building, BuildingUpdate, Keepsake } from "@/store/types";
+import { cleanContact } from "@/contact/contact";
 import { withRoads } from "@/store/world";
 
 /** Stands in for the owner's name on worlds saved without one. */
@@ -63,6 +64,7 @@ export function worldToDb(world: World, ownerId: string): Omit<DbWorld, "created
     ownerName: world.ownerName,
     terrain: world.terrain,
     pitch: world.pitch,
+    contact: world.contact,
     center: world.center,
     home: world.home,
     keepsakes: world.keepsakes,
@@ -84,6 +86,7 @@ export function dbToWorld(db: DbWorld, buildings: Building[], keepsakes: Keepsak
     ownerName?: string;
     terrain?: World["terrain"];
     pitch?: string;
+    contact?: unknown;
     center?: World["center"];
     home?: { q: number; r: number };
     keepsakes?: Keepsake[];
@@ -108,6 +111,7 @@ export function dbToWorld(db: DbWorld, buildings: Building[], keepsakes: Keepsak
     keepsakes: worldData.keepsakes ?? keepsakes,
     center: worldData.center,
     pitch: worldData.pitch,
+    contact: cleanContact(worldData.contact),
   };
 }
 

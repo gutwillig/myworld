@@ -22,6 +22,8 @@ type Props = {
   zIndex?: number;
   offsetX?: number;
   interactive?: boolean;
+  /** Slides along the edge instead of running off the screen. For cards you have to be able to reach. */
+  keepOnScreen?: boolean;
   children: ReactNode;
 };
 
@@ -31,7 +33,7 @@ const tmp = new THREE.Vector3();
  * A DOM label pinned to a 3D point. Owns its element and root, so unmount order
  * between React DOM and the R3F reconciler can never throw.
  */
-export function SceneLabel({ position, zIndex = 10, offsetX = 0, interactive = false, children }: Props) {
+export function SceneLabel({ position, zIndex = 10, offsetX = 0, interactive = false, keepOnScreen = false, children }: Props) {
   const anchor = useRef<THREE.Group>(null);
   const gl = useThree((s) => s.gl);
   const [el, setEl] = useState<HTMLDivElement | null>(null);
@@ -90,8 +92,15 @@ export function SceneLabel({ position, zIndex = 10, offsetX = 0, interactive = f
     const vis = shown ? "" : "hidden";
     if (el.style.visibility !== vis) el.style.visibility = vis;
     tmp.setFromMatrixPosition(g.matrixWorld).project(camera);
-    const x = Math.round(((tmp.x + 1) / 2) * size.width * 10) / 10;
-    const y = Math.round(((1 - tmp.y) / 2) * size.height * 10) / 10;
+    let x = Math.round(((tmp.x + 1) / 2) * size.width * 10) / 10;
+    let y = Math.round(((1 - tmp.y) / 2) * size.height * 10) / 10;
+    const card = keepOnScreen ? (el.firstElementChild as HTMLElement | null) : null;
+    if (card) {
+      const hw = card.offsetWidth / 2 + 8;
+      const hh = card.offsetHeight / 2 + 8;
+      x = Math.max(hw, Math.min(size.width - hw, x + offsetX)) - offsetX;
+      y = Math.max(hh, Math.min(size.height - hh, y));
+    }
     const t = `translate3d(${x}px,${y}px,0)`;
     if (t !== last.current) {
       el.style.transform = t;

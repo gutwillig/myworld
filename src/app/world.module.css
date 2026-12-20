@@ -238,7 +238,7 @@
     flex-shrink: 0;
   }
 
-  .topTouring .topRight {
+  .topTouring .topRight > :not([data-contact]) {
     display: none;
   }
 }
@@ -281,4 +281,22 @@
 .hush,
 .hush * {
   pointer-events: none !important;
+}
+
+/* The tour's panel is docked on the right, so the owner's contact button moves in beside it. */
+@media (min-width: 768px) {
+  .topTouring .topRight:has([data-contact]) {
+    margin-right: 494px;
+  }
+
+  .topTouring .topRight:has([data-contact]) > :not([data-contact]) {
+    display: none;
+  }
+}
+
+/* No room for it next to the panel here; it's on the tour's last card instead. */
+@media (min-width: 768px) and (max-width: 899px) {
+  .topTouring [data-contact] {
+    display: none;
+  }
 }

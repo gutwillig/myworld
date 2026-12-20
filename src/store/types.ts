@@ -110,7 +110,11 @@ export type World = {
   center?: TownCenter;
   /** The owner's elevator pitch, shown to visitors above the town centre. */
   pitch?: string;
+  /** How visitors can reach the owner. Public, and only there if the owner filled it in. */
+  contact?: Contact;
 };
+
+export type Contact = { email?: string; booking?: string };
 
 export type TownCenter = "park" | "rotary" | "arch" | "clock" | "lighthouse";
 export const TOWN_CENTERS: TownCenter[] = ["park", "rotary", "arch", "clock", "lighthouse"];

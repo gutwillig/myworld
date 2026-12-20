@@ -4,7 +4,8 @@ import { useAuth } from "@/lib/auth";
 import { AuthModal } from "./AuthModal";
 import styles from "./auth.module.css";
 
-export function UserMenu() {
+/** `quiet` steps back from the orange when the owner has a "Work with me" button beside it. */
+export function UserMenu({ quiet = false }: { quiet?: boolean }) {
   const { user, loading, signOut } = useAuth();
   const [showAuth, setShowAuth] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -26,7 +27,7 @@ export function UserMenu() {
   if (loading && !user) {
     return (
       <>
-        <button type="button" className={styles.signInButton} onClick={() => setShowAuth(true)} data-account>
+        <button type="button" className={`${styles.signInButton} ${quiet ? styles.signInQuiet : ""}`} onClick={() => setShowAuth(true)} data-account>
           <User size={16} strokeWidth={2.2} />
           <span className={styles.signInLong}>Create my own</span>
           <span className={styles.signInShort}>Make yours</span>
@@ -39,7 +40,7 @@ export function UserMenu() {
   if (!user) {
     return (
       <>
-        <button type="button" className={styles.signInButton} onClick={() => setShowAuth(true)} data-account>
+        <button type="button" className={`${styles.signInButton} ${quiet ? styles.signInQuiet : ""}`} onClick={() => setShowAuth(true)} data-account>
           <User size={16} strokeWidth={2.2} />
           <span className={styles.signInLong}>Create my own</span>
           <span className={styles.signInShort}>Make yours</span>

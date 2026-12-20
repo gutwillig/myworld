@@ -8,7 +8,9 @@ import { useFx } from "@/world/fx";
 import { Reel, Scrapbook, Studio } from "@/showcase/ShowcaseOverlay";
 import { videoOf } from "@/showcase/media";
 import { MUSEUM_MODE } from "@/museum/flag";
-import { useMuseum } from "@/museum/state";
+import { MUSEUM_TIMING, useMuseum } from "@/museum/state";
+import { ContactButton } from "@/contact/ContactCard";
+import { useContact } from "@/contact/contact";
 import styles from "./tour.module.css";
 
 type StopKey = keyof typeof HUB_FOCUS;
@@ -216,9 +218,30 @@ export function Tour({ restart, onActiveChange, hold = false }: Props) {
 
   useEffect(() => () => useFx.getState().setTourId(null), []);
 
+  // Walking into the museum ends the tour, so its last card waits until they're back out in town.
+  const viaMuseum = useRef(false);
+  useEffect(() => {
+    let timer: number | undefined;
+    const off = useMuseum.subscribe((s, p) => {
+      if (!viaMuseum.current || s.phase !== "off" || p.phase === "off") return;
+      viaMuseum.current = false;
+      // Any other way out (a flight to another world) means they've moved on.
+      if (p.phase !== "leaving") return;
+      timer = window.setTimeout(() => {
+        const fx = useFx.getState();
+        if (!fx.selectedId && !fx.travel && useMuseum.getState().phase === "off") setPhase((now) => (now === "off" ? "end" : now));
+      }, MUSEUM_TIMING.back);
+    });
+    return () => {
+      off();
+      window.clearTimeout(timer);
+    };
+  }, []);
+
   useEffect(() => {
     if (phase === "off" || traveling || hold) return;
     const onKey = (e: KeyboardEvent) => {
+      if (useContact.getState().open) return;
       if (useFx.getState().selectedId || useMuseum.getState().phase !== "off") return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
@@ -285,11 +308,12 @@ export function Tour({ restart, onActiveChange, hold = false }: Props) {
         <div className={styles.end} role="dialog" aria-label="Tour finished">
           <Compass size={26} strokeWidth={2} className={styles.endIcon} aria-hidden />
           <h2 className={styles.endTitle}>{`That\u2019s ${world.ownerName}\u2019s world`}</h2>
+          <ContactButton from="tour_end" className={`${styles.primary} ${styles.endContact}`} />
           <div className={styles.endActions}>
             <button type="button" className={styles.ghost} onClick={() => setPhase("off")}>
               Explore freely
             </button>
-            <button type="button" className={styles.primary} onClick={begin}>
+            <button type="button" className={world.contact ? styles.ghost : styles.primary} onClick={begin}>
               Replay
             </button>
           </div>
@@ -343,6 +367,7 @@ export function Tour({ restart, onActiveChange, hold = false }: Props) {
                   setPhase("off");
                   // The museum is the last stop, so walking in is finishing the tour.
                   track(stops[stopIdx + 1] ? "tour_exit" : "tour_complete");
+                  viaMuseum.current = !stops[stopIdx + 1];
                   useMuseum.getState().enter();
                 }}
               >

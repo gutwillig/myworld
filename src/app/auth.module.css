@@ -319,6 +319,26 @@
   box-shadow: 0 4px 12px rgba(229, 105, 79, 0.35);
 }
 
+.signInQuiet,
+.signInQuiet:hover {
+  background: var(--glass);
+  color: var(--ink);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 10px 30px -18px rgba(46, 74, 59, 0.35);
+}
+
+.signInQuiet:hover {
+  background: rgba(251, 251, 244, 0.92);
+}
+
+@media (min-width: 768px) {
+  .signInQuiet {
+    height: 48px;
+    padding: 0 18px 0 15px;
+    border-radius: 999px;
+  }
+}
+
 .signInButton {
   white-space: nowrap;
   flex-shrink: 0;

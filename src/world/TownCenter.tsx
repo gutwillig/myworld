@@ -2,6 +2,9 @@ import { memo, useEffect, useMemo, useRef, useState, type ReactElement, type Rea
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { CircleDot, Clock, Landmark, TowerControl, Trees as TreesIcon, X } from "lucide-react";
+import { ContactButton } from "@/contact/ContactCard";
+import { cleanContact, cleanEmail, contactLabel } from "@/contact/contact";
+import { normalizeUrl } from "@/panel/links";
 import { groundHeight, terrainProfile } from "@/grid/terrainProfile";
 import { PITCH_MAX, TOWN_CENTERS, type TownCenter as Kind, type World } from "@/store/types";
 import { useWorldStore } from "@/store/world";
@@ -321,15 +324,29 @@ const MODELS: Record<Kind, () => ReactElement> = {
 const TOP: Record<Kind, number> = { park: 0.95, rotary: 1.65, arch: 1.7, clock: 2.3, lighthouse: 2.2 };
 const SCALE = 1.25;
 
-/** The owner's card: pick a landmark (it swaps live) and write a short pitch. */
+/** The owner's card: pick a landmark (it swaps live), write a short pitch and say how to be reached. */
 function CenterEditor({ world, onClose }: { world: World; onClose: () => void }) {
   const setCenter = useWorldStore((s) => s.setTownCenter);
   const setPitch = useWorldStore((s) => s.setPitch);
   const [draft, setDraft] = useState(world.pitch ?? "");
+  const setContact = useWorldStore((s) => s.setContact);
+  const [email, setEmail] = useState(world.contact?.email ?? "");
+  const [booking, setBooking] = useState(world.contact?.booking ?? "");
+  const [problem, setProblem] = useState<string | null>(null);
   const current = world.center ?? "park";
-  const done = () => {
+  // Closing with a typo keeps what was there before; Done points it out instead.
+  const close = () => {
     setPitch(draft);
+    setContact({
+      email: email.trim() && !cleanEmail(email) ? world.contact?.email : email,
+      booking: booking.trim() && !normalizeUrl(booking) ? world.contact?.booking : booking,
+    });
     onClose();
+  };
+  const done = () => {
+    if (email.trim() && !cleanEmail(email)) return setProblem("That email doesn\u2019t look right.");
+    if (booking.trim() && !normalizeUrl(booking)) return setProblem("That link doesn\u2019t look right.");
+    close();
   };
   return (
     <form
@@ -343,13 +360,13 @@ function CenterEditor({ world, onClose }: { world: World; onClose: () => void })
         if (e.key === "Escape") {
           e.preventDefault();
           e.stopPropagation();
-          done();
+          close();
         }
       }}
     >
       <div className={styles.centerHead}>
         <span className={styles.noteKind}>Your town centre</span>
-        <button type="button" className={styles.centerClose} onClick={done} aria-label="Close">
+        <button type="button" className={styles.centerClose} onClick={close} aria-label="Close">
           <X size={14} strokeWidth={2.4} />
         </button>
       </div>
@@ -389,6 +406,15 @@ function CenterEditor({ world, onClose }: { world: World; onClose: () => void })
           }
         }}
       />
+      <label className={styles.noteKind} htmlFor="contact-email">
+        How to reach you
+      </label>
+      {/* Not type="email": our own check explains itself better than the browser's. */}
+      <input id="contact-email" className={styles.pitchInput} value={email} inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={200} placeholder="Email" onChange={(e) => (setEmail(e.target.value), setProblem(null))} />
+      <input className={styles.pitchInput} value={booking} inputMode="url" autoCapitalize="none" spellCheck={false} maxLength={500} placeholder="Booking link (optional)" aria-label="Booking link" onChange={(e) => (setBooking(e.target.value), setProblem(null))} />
+      <p className={styles.contactHint} role={problem ? "alert" : undefined}>
+        {problem ?? (cleanContact({ email, booking }) ? `Visitors will see a \u201c${contactLabel(world.ownerName)}\u201d button. Anyone can see these.` : "Adds a button so visitors can contact you.")}
+      </p>
       <div className={styles.centerFoot}>
         <span className={styles.noteHint}>{`${draft.length}/${PITCH_MAX}`}</span>
         <button type="submit" className={styles.centerDone}>
@@ -410,6 +436,7 @@ function PitchBubble({ name, pitch, onClose }: { name: string; pitch: string; on
         </button>
       </div>
       <p className={styles.pitchText}>{pitch}</p>
+      <ContactButton from="town_center" className={styles.pitchContact} />
     </div>
   );
 }
@@ -501,7 +528,7 @@ export const TownCenter = memo(function TownCenter({ world, isHome, isCurrent, i
       </group>
       {/* The editor is tall, so it floats beside the landmark rather than above it. */}
       {editing && (
-        <SceneLabel position={[0, top * 0.5, 0]} zIndex={34} offsetX={250} interactive>
+        <SceneLabel position={[0, top * 0.5, 0]} zIndex={34} offsetX={250} interactive keepOnScreen>
           <CenterEditor world={world} onClose={() => setEditing(false)} />
         </SceneLabel>
       )}

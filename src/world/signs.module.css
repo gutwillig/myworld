@@ -710,3 +710,33 @@
     transform: translateY(6px);
   }
 }
+
+.contactHint {
+  margin: 0;
+  padding: 0 4px;
+  font: 550 11.5px/1.35 var(--font-ui);
+  color: var(--ink-soft);
+}
+.contactHint[role="alert"] {
+  color: #b84a33;
+}
+.pitchContact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--coral);
+  color: #fff;
+  font: 700 14px/1 var(--font-ui);
+  cursor: pointer;
+}
+
+/* Phones zoom the whole page in when a field's text is smaller than this. */
+@media (max-width: 767px) {
+  .centerCard .pitchInput {
+    font-size: 16px;
+  }
+}

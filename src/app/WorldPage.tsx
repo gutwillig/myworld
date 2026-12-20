@@ -32,6 +32,8 @@ import neighbors from "./neighbors.module.css";
 import { WorldMenu } from "./WorldMenu";
 import { UserMenu } from "./UserMenu";
 import { VisitorCta } from "./VisitorCta";
+import { ContactButton, ContactCard } from "@/contact/ContactCard";
+import contactStyles from "@/contact/contact.module.css";
 import { Tour, TourButton } from "@/tour/Tour";
 import { MuseumOverlay } from "@/museum/MuseumOverlay";
 import { useMuseum } from "@/museum/state";
@@ -335,7 +337,9 @@ export default function WorldPage() {
           {(isHome || (isAuthenticated && !isMobile)) && <NeighborsMenu />}
           {isHome && <WorldMenu />}
           {/* The tour has the stage; "Create my own" waits until it ends. */}
-          {!touring && <UserMenu />}
+          {!touring && <UserMenu quiet={!isHome && !!world.contact} />}
+          {/* On phones it sits at the bottom instead, except during the tour, when only the top is free. */}
+          {!isHome && !travel && (!isMobile || touring) && <ContactButton from="header" />}
         </div>
       </header>
 
@@ -467,6 +471,13 @@ export default function WorldPage() {
       <Tour restart={tourRun} onActiveChange={setTouring} hold={arriving} />
 
       <MuseumOverlay />
+
+      {isMobile && !isHome && !touring && !inMuseum && !panelOpen && !travel && !arrived && !arriving && !visiting && (
+        <div className={contactStyles.dock}>
+          <ContactButton from="header" />
+        </div>
+      )}
+      <ContactCard />
 
       <VisitPreview />
 

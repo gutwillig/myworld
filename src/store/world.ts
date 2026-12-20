@@ -6,8 +6,9 @@ import { hexDistance, hexEquals, hexToWorld, type Hex } from "@/grid/hex";
 import { HOME, WORLD_RADIUS, computeRoads, districtOf, hubsFor, lotZone, pickActiveLot, pickOldTownLot } from "@/grid/layout";
 import { coastCoord, terrainProfile } from "@/grid/terrainProfile";
 import { MAX_KEEPSAKES, NOTE_MAX, parseKeepsakes } from "@/keepsakes/catalog";
+import { cleanContact } from "@/contact/contact";
 import { UPDATES_KEPT, UPDATE_MAX } from "@/updates/news";
-import type { Building, BuildingType, BuildingUpdate, Keepsake, KeepsakeKind, KeepsakePin, Showcase, Status, Terrain, TownCenter, World } from "./types";
+import type { Building, BuildingType, BuildingUpdate, Contact, Keepsake, KeepsakeKind, KeepsakePin, Showcase, Status, Terrain, TownCenter, World } from "./types";
 import { PITCH_MAX, TOWN_CENTERS } from "./types";
 
 /** Generate a UUID for database compatibility, or short ID for non-synced items */
@@ -109,6 +110,7 @@ export function parseWorld(raw: unknown): World {
     keepsakes: parseKeepsakes(obj.keepsakes),
     center: TOWN_CENTERS.includes(obj.center as TownCenter) ? obj.center : undefined,
     pitch: typeof obj.pitch === "string" ? obj.pitch.slice(0, PITCH_MAX) : undefined,
+    contact: cleanContact(obj.contact),
   };
   world.roads = computeRoads(world);
   return world;
@@ -301,6 +303,8 @@ type WorldState = WorldBook & {
   setTownCenter: (center: TownCenter) => void;
   /** Your elevator pitch, shown to visitors. */
   setPitch: (pitch: string) => void;
+  /** How visitors can reach you; anything unusable is dropped. */
+  setContact: (contact: Contact) => void;
   /** Makes a saved world your own. `keepOld` leaves the one it replaces on the map as a neighbor. */
   adoptHome: (world: World, opts: { keepOld: boolean; started: boolean }) => void;
   /** Gives your world the id it's saved under. */
@@ -619,6 +623,13 @@ export const useWorldStore = create<WorldState>()(
         const clean = pitch.trim().slice(0, PITCH_MAX);
         if ((world.pitch ?? "") === clean) return;
         set(commit({ ...world, pitch: clean }));
+      },
+
+      setContact: (contact) => {
+        const { world } = get();
+        const clean = cleanContact(contact);
+        if (world.contact?.email === clean?.email && world.contact?.booking === clean?.booking) return;
+        set(commit({ ...world, contact: clean }));
       },
 
       adoptHome: (next, { keepOld, started }) => {
