@@ -1,7 +1,7 @@
--- "I was part of this": people who ask to be listed on someone's building.
+-- "I was part of this": people who list themselves on someone's building.
 -- Run once in the Supabase SQL editor. Safe to run again.
--- Nobody can write to the table directly, requests stay private until the world's owner
--- approves them, and email addresses are only ever shown to that owner.
+-- Nobody can write to the table directly. Names show right away, the world's owner can take
+-- any of them off, and email addresses are only ever shown to that owner.
 
 create table if not exists public.building_people (
   id uuid primary key default gen_random_uuid(),
@@ -13,6 +13,7 @@ create table if not exists public.building_people (
   email text not null check (char_length(email) <= 200),
   -- The person's own world, when they were signed in.
   from_world uuid references public.worlds(id) on delete set null,
+  -- 'pending' only means the owner hasn't looked at it yet. It's public either way.
   status text not null default 'pending' check (status in ('pending', 'approved')),
   created_at timestamptz not null default now(),
   unique (building_id, email)
@@ -28,11 +29,9 @@ grant update (status) on public.building_people to authenticated;
 grant delete on public.building_people to authenticated;
 
 drop policy if exists "Approved people are public" on public.building_people;
-create policy "Approved people are public" on public.building_people for select
-  using (
-    status = 'approved'
-    and exists (select 1 from public.worlds w where w.id = world_id and w.is_public)
-  );
+drop policy if exists "People are public" on public.building_people;
+create policy "People are public" on public.building_people for select
+  using (exists (select 1 from public.worlds w where w.id = world_id and w.is_public));
 
 drop policy if exists "Owners see their people" on public.building_people;
 create policy "Owners see their people" on public.building_people for select to authenticated
@@ -47,7 +46,7 @@ drop policy if exists "Owners remove people" on public.building_people;
 create policy "Owners remove people" on public.building_people for delete to authenticated
   using (exists (select 1 from public.worlds w where w.id = world_id and w.owner_id = auth.uid()));
 
--- The only way in: always lands as pending.
+-- The only way in: always lands as not yet seen by the owner.
 create or replace function public.ask_to_join_building(p_building uuid, p_name text, p_relation text, p_email text default null)
 returns void language plpgsql security definer set search_path = '' as $$
 declare
@@ -64,7 +63,7 @@ begin
   if v_email is null or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'That email doesn''t look right'; end if;
   -- Keeps a prankster from burying the owner.
   if (select count(*) from public.building_people p where p.world_id = v_world and p.status = 'pending') >= 100 then
-    raise exception 'Too many requests are waiting';
+    raise exception 'Too many people are waiting for a look';
   end if;
   if auth.uid() is not null then
     select w.id into v_mine from public.worlds w where w.owner_id = auth.uid() order by w.updated_at desc limit 1;
@@ -78,7 +77,7 @@ end $$;
 revoke all on function public.ask_to_join_building(uuid, text, text, text) from public;
 grant execute on function public.ask_to_join_building(uuid, text, text, text) to anon, authenticated;
 
--- What's waiting for the signed-in owner, with emails so they can tell who it is.
+-- Who the signed-in owner hasn't looked at yet, with emails so they can tell who it is.
 create or replace function public.my_building_requests()
 returns table (id uuid, world_id uuid, building_id uuid, name text, relation text, email text)
 language sql stable security definer set search_path = '' as $$

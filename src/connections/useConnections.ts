@@ -4,30 +4,30 @@ import { useAuth } from "@/lib/auth";
 import { useCloud } from "@/lib/cloud";
 import { slugify, useWorldStore } from "@/store/world";
 import { takeClaim } from "./claim";
-import { approve, linkAsked, loadPeople, loadRequests, remove, type Request } from "./people";
+import { keep, linkAsked, loadPeople, loadRequests, remove, type Request } from "./people";
 
-/** Asks the owner about each request in turn. Ignoring one leaves it for next time. */
+/** Tells the owner about each new person in turn. They already show; ignoring one leaves the note for next time. */
 function review([r, ...rest]: Request[]): void {
   if (!r) return;
   const { worlds, homeId } = useWorldStore.getState();
   const building = worlds[homeId]?.buildings.find((b) => b.id === r.building_id);
   if (!building) return review(rest);
-  const settle = async (yes: boolean) => {
-    const ok = await (yes ? approve(r.id) : remove(r.id));
+  const settle = async (stays: boolean) => {
+    const ok = await (stays ? keep(r.id) : remove(r.id));
     if (!ok) toast("Couldn\u2019t save that. It\u2019ll be here next time.");
-    else if (yes) void loadPeople(homeId, true);
+    else if (!stays) void loadPeople(homeId, true);
     review(rest);
   };
   toast(r.relation === "worked" ? `${r.name} says they worked at ${building.name}` : `${r.name} says they worked on ${building.name} with you`, {
     id: `person-${r.id}`,
     description: r.email,
     duration: Infinity,
-    action: { label: "Add them", onClick: () => void settle(true) },
-    cancel: { label: "No", onClick: () => void settle(false) },
+    action: { label: "Keep", onClick: () => void settle(true) },
+    cancel: { label: "Remove", onClick: () => void settle(false) },
   });
 }
 
-/** At home: raises a building carried back from someone else's world, and brings the owner any requests. */
+/** At home: raises a building carried back from someone else's world, and tells the owner who's new. */
 export function useConnections(ready: boolean): void {
   const { user } = useAuth();
   const cloud = useCloud((s) => s.status);

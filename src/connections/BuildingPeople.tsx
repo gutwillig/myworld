@@ -15,7 +15,7 @@ const ROLE: Record<Relation, string> = { worked: "Worked here", project: "Worked
 
 /**
  * At the foot of a building's card: a quiet way for a visitor to say they were part of it, and
- * (only when clicked) who else was. Nobody is listed until the owner approves them.
+ * (only when clicked) who else was. Names show right away, and the owner can take any off.
  */
 export function BuildingPeople({ building }: { building: Building }) {
   const navigate = useNavigate();
@@ -58,6 +58,7 @@ export function BuildingPeople({ building }: { building: Building }) {
     if (wrong) setProblem(wrong);
     else {
       setView("sent");
+      void loadPeople(worldId, true);
       track("people_ask", { building: building.name });
     }
   };
@@ -81,7 +82,7 @@ export function BuildingPeople({ building }: { building: Building }) {
         <div className={styles.links}>
           {!isHome &&
             (asked ? (
-              <span className={styles.quiet}>{`You\u2019ve asked ${ownerName} to add you`}</span>
+              <span className={styles.quiet}>You added yourself here</span>
             ) : (
               <button type="button" className={styles.link} onClick={() => setView("form")}>
                 I was part of this
@@ -130,13 +131,13 @@ export function BuildingPeople({ building }: { building: Building }) {
           {!user && (
             <input className={styles.input} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" aria-label="Your email" autoComplete="email" maxLength={200} required />
           )}
-          <p className={styles.quiet}>{`${ownerName} says yes before your name shows. Only ${ownerName} sees your email.`}</p>
+          <p className={styles.quiet}>{`Your name shows here right away. Only ${ownerName} sees your email.`}</p>
           {problem && (
             <p className={styles.problem} role="alert">{`${problem}. Try again?`}</p>
           )}
           <div className={styles.links}>
             <button type="submit" className={styles.send} disabled={busy || !name.trim()}>
-              {busy ? "Sending\u2026" : `Ask ${ownerName}`}
+              {busy ? "Adding\u2026" : "Add me"}
             </button>
             <button type="button" className={styles.link} onClick={() => setView("closed")}>
               Never mind
@@ -147,7 +148,7 @@ export function BuildingPeople({ building }: { building: Building }) {
 
       {view === "sent" && (
         <div className={styles.form} role="status">
-          <p className={styles.sent}>{`Sent. Your name shows up here once ${ownerName} says yes.`}</p>
+          <p className={styles.sent}>{`You\u2019re on ${building.name}.`}</p>
           {!mine && (
             <button type="button" className={styles.send} onClick={build}>
               {started ? `Add ${building.name} to my world` : `Build my own world with ${building.name} in it`}
