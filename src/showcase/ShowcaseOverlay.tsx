@@ -6,7 +6,7 @@ import { typeLabel } from "@/buildings/suggest";
 import type { Building, Showcase } from "@/store/types";
 import { BuildingPeople } from "@/connections/BuildingPeople";
 import { UpdatesField } from "@/updates/UpdatesField";
-import { launchOf, parseVideo, videoOf, ytEmbedUrl, ytThumb, type Embed } from "./media";
+import { launchLabel, launchOf, parseVideo, videoOf, ytEmbedUrl, ytThumb, type Embed } from "./media";
 import styles from "./showcase.module.css";
 
 export type ShowcaseOverlayProps = {
@@ -81,7 +81,7 @@ export const ShowcaseOverlay = memo(function ShowcaseOverlay({
 
         {launch && (
           <a className={styles.launch} href={launch.url} target="_blank" rel="noreferrer">
-            {building.status === "lab" ? "Try it" : "Play it"}
+            {launchLabel(building)}
             <ArrowUpRight size={18} strokeWidth={2.4} aria-hidden />
           </a>
         )}

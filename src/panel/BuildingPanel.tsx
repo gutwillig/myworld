@@ -8,7 +8,7 @@ import { typeLabel } from "@/buildings/suggest";
 import type { Building, BuildingType, Link, Shot, Showcase, Status } from "@/store/types";
 import { PICKABLE_TYPES } from "@/store/types";
 import { ShowcaseEditor } from "@/showcase/ShowcaseEditor";
-import { fileToDataUrl, launchOf, trimLogo, videoOf, ytEmbedUrl, type Embed } from "@/showcase/media";
+import { fileToDataUrl, launchLabel, launchOf, trimLogo, videoOf, ytEmbedUrl, type Embed } from "@/showcase/media";
 import { UpdatesField } from "@/updates/UpdatesField";
 import { useWorldStore } from "@/store/world";
 import { districtOf } from "@/grid/layout";
@@ -141,7 +141,7 @@ export const BuildingPanel = memo(function BuildingPanel({
             <HeroMedia showcase={building.showcase} embed={video} />
             {launch && (
               <a className={styles.launch} href={launch.url} target="_blank" rel="noreferrer">
-                {building.status === "lab" ? "Try it" : "Play it"}
+                {launchLabel(building)}
                 <ArrowUpRight size={17} strokeWidth={2.4} aria-hidden />
               </a>
             )}

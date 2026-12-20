@@ -28,10 +28,14 @@ export function videoOf(b: { showcase?: { template: string; videoUrl?: string };
   return null;
 }
 
-/** The link the big "Play it" button opens: the first link that isn't a video. */
+/** The link the big button opens: the first link that isn't a video. */
 export function launchOf<L extends { url: string }>(b: { links: L[] }): L | undefined {
   return b.links.find((l) => !parseVideo(l.url));
 }
+
+/** What that button says. Only games are played; most links are just something to look at. */
+export const launchLabel = (b: { type: string; status: string }): string =>
+  b.status === "lab" ? "Try it" : b.type === "arcade" ? "Play it" : "Check it out!";
 
 /** True when clicking the building should open the experience card instead of the editor. */
 export const hasExperience = (b: Parameters<typeof videoOf>[0]): boolean =>
