@@ -72,7 +72,7 @@ function inside(pts: P2[], x: number, z: number): boolean {
  * For fun, Old Town). Borders are a weighted Voronoi of each realm's hub and its places, so a realm
  * swells as it fills up. One realm is always lit; clicking anywhere in the lit realm steps into it.
  */
-export const Realms = memo(function Realms({ world, interactive }: { world: World; interactive: boolean }) {
+export const Realms = memo(function Realms({ world, interactive, museum = false }: { world: World; interactive: boolean; museum?: boolean }) {
   const { realms, sites } = useMemo(() => {
     const hubs = hubsFor(world.terrain);
     const gig = world.buildings.find(isGig);
@@ -89,6 +89,13 @@ export const Realms = memo(function Realms({ world, interactive }: { world: Worl
     const sites: Site[] = [];
     (["gig", "side", "fun", "old"] as RealmKind[]).forEach((kind) => {
       // Side hustles, For fun, and Old Town only claim land once something stands there.
+      // The museum holds its own ground (no sign of its own) so its neighbours don't claim it.
+      if (kind === "old" && museum) {
+        const a = hexToWorld(anchors.old);
+        realms.push({ kind, focus: HUB_FOCUS.old, name: "", tint: TINT.old, count: 0, anchor: a });
+        sites.push({ ...a, w: 2.4 * 2.4, realm: realms.length - 1, anchor: true });
+        return;
+      }
       if ((kind === "side" || kind === "fun" || kind === "old") && groups[kind].length === 0) return;
       const i = realms.length;
       const count = groups[kind].length + (kind === "gig" ? Math.ceil(clients / 3) : 0);
@@ -119,7 +126,7 @@ export const Realms = memo(function Realms({ world, interactive }: { world: Worl
       }
     }
     return { realms, sites };
-  }, [world]);
+  }, [world, museum]);
 
   const { cells, outline, extent } = useMemo(() => {
     const radii = boundaryRadii(world.id);
@@ -249,7 +256,7 @@ export const Realms = memo(function Realms({ world, interactive }: { world: Worl
               )
             : 2 - Math.hypot(x - rm.anchor.x, z - rm.anchor.z);
           // ...and clear of the house in the middle and its name sign.
-          const homeD = Math.min(Math.hypot(x, z) - 1.6, Math.hypot(x + 1.3, z + 1.3) - 1.2);
+          const homeD = Math.min(Math.hypot(x, z) - 1.6, Math.hypot(x + 1.3, z + 1.3) - 1.2, Math.hypot(x + 2.8, z + 2.8) - 1.6);
           // Bias away from high z (bottom of screen where the dock sits).
           const s = Math.min(edgeD * 1.5, siteD, homeD) - Math.hypot(x, z) * 0.02 - Math.max(0, z) * 0.15;
           if (s > best.s) best = { x, z, s };
@@ -359,6 +366,7 @@ export const Realms = memo(function Realms({ world, interactive }: { world: Worl
       />
       {interactive &&
         realms.map((rm, k) => {
+          if (!rm.name) return null;
           const l = labels[k];
           const y = groundHeight(terrainProfile(world.terrain), l.x, l.z) + 0.05;
           return (

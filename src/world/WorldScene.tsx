@@ -199,7 +199,7 @@ const Island = memo(function Island({ worldId, index }: { worldId: string; index
         editable={isHome}
       />
       <TownCenter world={world} isHome={isHome} isCurrent={isCurrent} interactive={isCurrent && !traveling} />
-      <Realms world={view} interactive={isCurrent && !traveling} />
+      <Realms world={view} interactive={isCurrent && !traveling} museum={museumOn} />
       <Plazas world={view} interactive={isCurrent && !traveling} />
       <Hubs world={world} interactive={isCurrent && !traveling} />
       {museumOn && <Museum world={world} count={pastCount} interactive={isCurrent && !traveling} />}

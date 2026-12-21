@@ -235,7 +235,7 @@ function Landing({ name, setName, onSubmit }: { name: string; setName: (v: strin
         ))}
       </ul>
 
-      <AuthModal open={signIn} onClose={() => setSignIn(false)} />
+      <AuthModal open={signIn} onClose={() => setSignIn(false)} mode="signin" />
     </div>
   );
 }

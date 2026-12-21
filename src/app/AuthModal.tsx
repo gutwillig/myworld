@@ -10,10 +10,13 @@ type AuthModalProps = {
   onClose: () => void;
   /** Message shown above the form */
   prompt?: string;
+  /** "signin" for people who already have a world: no name field, says "Sign in". */
+  mode?: "create" | "signin";
 };
 
 /** Rendered on the body: inside the header it would stack underneath the build bar. */
-export function AuthModal({ open, onClose, prompt }: AuthModalProps) {
+export function AuthModal({ open, onClose, prompt, mode = "create" }: AuthModalProps) {
+  const [signingIn, setSigningIn] = useState(mode === "signin");
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -21,6 +24,10 @@ export function AuthModal({ open, onClose, prompt }: AuthModalProps) {
   const [sent, setSent] = useState(false);
   const { sendMagicLink } = useAuth();
   const started = useWorldStore((s) => s.started);
+
+  useEffect(() => {
+    if (open) setSigningIn(mode === "signin");
+  }, [open, mode]);
 
   useEffect(() => {
     if (!open) return;
@@ -38,7 +45,7 @@ export function AuthModal({ open, onClose, prompt }: AuthModalProps) {
     setError(null);
     setLoading(true);
 
-    const { error } = await sendMagicLink(email, displayName.trim() || undefined);
+    const { error } = await sendMagicLink(email, (!signingIn && displayName.trim()) || undefined);
     setLoading(false);
 
     if (error) {
@@ -84,10 +91,15 @@ export function AuthModal({ open, onClose, prompt }: AuthModalProps) {
           <X size={20} strokeWidth={2} />
         </button>
 
-        <h2 className={styles.title}>Create your world</h2>
-        {prompt && <p className={styles.prompt}>{prompt}</p>}
+        <h2 className={styles.title}>{signingIn ? "Sign in" : "Create your world"}</h2>
+        {signingIn ? (
+          <p className={styles.prompt}>Use the email you made your world with.</p>
+        ) : (
+          prompt && <p className={styles.prompt}>{prompt}</p>
+        )}
 
         <form onSubmit={handleSubmit} className={styles.form}>
+          {!signingIn && (
           <label className={styles.field}>
             <span>Your name</span>
             <input
@@ -98,6 +110,7 @@ export function AuthModal({ open, onClose, prompt }: AuthModalProps) {
               autoComplete="name"
             />
           </label>
+          )}
 
           <label className={styles.field}>
             <span>Email</span>
@@ -121,6 +134,13 @@ export function AuthModal({ open, onClose, prompt }: AuthModalProps) {
             No password needed — we'll email you a link to sign in.
           </p>
         </form>
+
+        <p className={styles.switch}>
+          {signingIn ? "New here? " : "Already have a world? "}
+          <button type="button" onClick={() => (setSigningIn(!signingIn), setError(null))}>
+            {signingIn ? "Create one" : "Sign in"}
+          </button>
+        </p>
       </div>
     </div>,
     document.body,
