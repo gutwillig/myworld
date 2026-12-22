@@ -201,8 +201,9 @@ function ClockTower() {
     const d = new Date();
     const m = d.getMinutes() + d.getSeconds() / 60;
     const h = (d.getHours() % 12) + m / 60;
-    if (minute.current) minute.current.children.forEach((c) => (c.rotation.z = -(m / 60) * Math.PI * 2));
-    if (hour.current) hour.current.children.forEach((c) => (c.rotation.z = -(h / 12) * Math.PI * 2));
+    // Turn the inner group, which sits at the middle of the face; the outer one pivots at the tower's foot.
+    minute.current?.children.forEach((c) => (c.children[0].rotation.z = -(m / 60) * Math.PI * 2));
+    hour.current?.children.forEach((c) => (c.children[0].rotation.z = -(h / 12) * Math.PI * 2));
   });
   const faces = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
   return (
