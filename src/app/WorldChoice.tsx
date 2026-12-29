@@ -57,6 +57,9 @@ const CHOICES: { terrain: Terrain; name: string; blurb: string; art: () => React
   { terrain: "mountain", name: "Mountain town", blurb: "A mesa town ringed by peaks, with its own airstrip — Telluride style.", art: MountainArt },
 ];
 
+/** Mountain towns work, but aren't as polished as the beach yet. Until this is true, every new world is a beach town. */
+const MOUNTAIN_OPEN: boolean = false;
+
 /**
  * First-run screen. Someone signed in may already have a world, so that's looked up before
  * asking them to make one: answering these questions again would overwrite it.
@@ -66,7 +69,7 @@ export function WorldChoice() {
   const status = useCloud((s) => s.status);
   const [startFresh, setStartFresh] = useState(!openedFromDraft);
 
-  if (loading || (user && (status === "idle" || status === "checking"))) return <Notice title="Finding your world…" />;
+  if (loading || (user && (status === "idle" || status === "checking"))) return <Notice title="GPS locating your world…" />;
   if (user && status === "error")
     return (
       <Notice title="We couldn't reach your world" action="Try again" onAction={() => syncHome(user.id)}>
@@ -113,7 +116,8 @@ function NewWorld({ suggestedName }: { suggestedName: string }) {
     if (!trimmed) return;
     setOwnerName(trimmed);
     track("signup_start");
-    setStep("terrain");
+    if (MOUNTAIN_OPEN) setStep("terrain");
+    else chooseHome("beach");
   };
 
   const pick = (terrain: Terrain) => {

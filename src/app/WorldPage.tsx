@@ -308,7 +308,7 @@ export default function WorldPage() {
     return (
       <main className={styles.page}>
         <div className={styles.atmosphere} aria-hidden />
-        <div className={styles.loading}>Finding that world…</div>
+        <div className={styles.loading}>GPS locating this world…</div>
       </main>
     );
   }
