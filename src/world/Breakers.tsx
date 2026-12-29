@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { terrainProfile } from "@/grid/terrainProfile";
 import type { Terrain } from "@/store/types";
 import { SceneLabel } from "./SceneLabel";
-import { loadSurf, surfRange, TYPICAL_FT, useSurf, waveHeight } from "./surf";
+import { calmByPier, loadSurf, surfRange, TYPICAL_FT, useSurf, waveHeight } from "./surf";
 import signs from "./signs.module.css";
 
 const WAVES = 3;
@@ -77,7 +77,7 @@ export const Breakers = memo(function Breakers({ terrain }: { terrain: Terrain }
           const s = SHAPE[k];
           const c = profile.waterLine + out - bend + s.d * (0.75 + size);
           const j = i * SHAPE.length + k;
-          pos.setXYZ(j, dir.x * c - dir.z * along, 0.03 + s.h * size * rise * (0.35 + 0.65 * end), dir.z * c + dir.x * along);
+          pos.setXYZ(j, dir.x * c - dir.z * along, 0.03 + calmByPier(s.h * size * rise * (0.35 + 0.65 * end), -along), dir.z * c + dir.x * along);
           tmp.copy(tints.water).lerp(tints.foam, s.foam * (0.3 + 0.7 * broken));
           col.setXYZW(j, tmp.r, tmp.g, tmp.b, k === 0 ? 0 : fade * end * (k === SHAPE.length - 1 ? 0.5 * broken : 0.92));
         }
